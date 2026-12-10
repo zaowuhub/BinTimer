@@ -66,13 +66,15 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 | 可选 SYSTEM 通道 | 被安全软件拦截普通进程删除时，用一次性 SYSTEM 计划任务完成删除 |
 | 真正绿色 | 不写程序目录、不装服务，配置与日志放在 `%APPDATA%\BinTimer` |
 | 在线更新 | 右键托盘「检查更新」即可升级：多镜像下载 + SHA256 校验 + 自动替换重启，不用再去下载压缩包 |
+| 托盘单击即开 | 点一下托盘图标就弹出设置面板，再点一下变回前台；面板上有最小化按钮，收起来后输入不丢 |
+| 中英双语 | 标题栏右侧的 `EN / 中` 按钮一键切换界面语言，选择会记住；清理记录也按当前语言显示 |
 | 单实例 | 重复启动直接退出，不会出现两个托盘图标 |
 
 ## 三步开始
 
-1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.4.0.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.4.0/BinTimer_v1.4.0.0.zip)）
+1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.5.0.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.5.0/BinTimer_v1.5.0.0.zip)）
 2. 双击 `BinTimer.exe`，托盘出现青色垃圾桶图标即已运行
-3. 右键托盘图标 → **设置…** → 调整规则 → **保存**
+3. **单击**托盘图标（或右键 → **设置…**）打开设置面板 → 调整规则 → **保存**
 
 以后有新版本时，右键托盘图标 → **检查更新…** 就能一键升级，不需要再手动下载。
 
@@ -110,6 +112,7 @@ Interval=60        ; 巡检间隔（秒）
 Notify=1           ; 清理后气泡提示
 SystemMode=0       ; 1 = 以 SYSTEM 权限清理（每次弹 UAC）
 Auto_Update=1      ; 1 = 启动后每天静默检查一次新版本（0 = 完全不联网）
+Language=zh        ; 界面语言：zh = 中文，en = English（也可用标题栏的 EN/中 按钮切换）
 
 [Rules]
 Rule_Size=1        ; 容量规则开关
@@ -150,17 +153,19 @@ Last_Update_Check=... ; 上次检查更新的时间（程序自动写入）
 
 ```json
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "date": "2026-12-10",
-  "size": 211456,
-  "sha256": "b7c8f409…",
+  "size": 233472,
+  "sha256": "8c82c576…",
   "notes": "本次更新说明，会显示在弹窗里",
   "urls": [
-    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.4.0/dist/BinTimer.exe",
-    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.4.0/dist/BinTimer.exe"
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.5.0/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.5.0/dist/BinTimer.bin"
   ]
 }
 ```
+
+> 镜像里放的是 `BinTimer.bin`：jsDelivr 拒收 `.exe`，同一个二进制只换个后缀，下载后按 SHA256 校验，内容一样。
 
 不想让它联网？`config.ini` 里 `Auto_Update=0`，或直接把 `BinTimer.exe` 放进防火墙黑名单——检查更新永远静默进行，失败无提示，不影响清理功能。
 
@@ -252,6 +257,7 @@ BinTimer/
 
 ## 更新日志
 
+- **v1.5.0** — 交互与语言：托盘图标单击即打开面板；标题栏新增最小化按钮（收进托盘、输入不丢）；新增中英双语界面（标题栏 `EN / 中` 一键切换，清理记录按当前语言重绘，旧记录自动识别）
 - **v1.4.0** — 在线更新：多镜像清单、SHA256 校验、`.cmd` 自替换重启；新增 `--update-check` / `--update-apply`
 - **v1.3.0** — 首个开源版本：三条规则、保护期、清理清单、`--dry-run`、SYSTEM 通道、自绘界面
 

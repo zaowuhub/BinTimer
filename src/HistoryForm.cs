@@ -12,9 +12,10 @@ namespace BinTimer
         private readonly Label _summary;
         private readonly Label _empty;
         private readonly PsLink _clear;
+        private readonly PsBtn _btnClose;
 
         public HistoryForm()
-            : base("清理记录", new Size(420, 420))
+            : base("BinTimer", new Size(420, 420))
         {
             ShowInTaskbar = false;
             Icon = AppRes.Window;
@@ -29,7 +30,6 @@ namespace BinTimer
             Content.Controls.Add(_summary);
 
             _clear = new PsLink();
-            _clear.Text = "清空记录";
             _clear.SetBounds(330, 33, 72, 18);
             _clear.Click += ClearClick;
             Content.Controls.Add(_clear);
@@ -39,7 +39,6 @@ namespace BinTimer
             Content.Controls.Add(_list);
 
             _empty = new Label();
-            _empty.Text = "还没有清理记录";
             _empty.Font = Ui.F;
             _empty.ForeColor = Ui.TextOff;
             _empty.BackColor = Color.Transparent;
@@ -49,11 +48,10 @@ namespace BinTimer
             Content.Controls.Add(_empty);
             _empty.BringToFront();
 
-            PsBtn btnClose = new PsBtn();
-            btnClose.Text = "关闭";
-            btnClose.SetBounds(330, 380, 72, 26);
-            btnClose.Click += delegate { Close(); };
-            Content.Controls.Add(btnClose);
+            _btnClose = new PsBtn();
+            _btnClose.SetBounds(330, 380, 72, 26);
+            _btnClose.Click += delegate { Close(); };
+            Content.Controls.Add(_btnClose);
 
             Content.Paint += delegate(object s, PaintEventArgs e)
             {
@@ -64,6 +62,17 @@ namespace BinTimer
                 }
             };
 
+            ApplyLanguage();
+            Reload();
+        }
+
+        protected override void ApplyLanguage()
+        {
+            Text = Lang.T("hisTitle");
+            _clear.Text = Lang.T("hisClear");
+            _empty.Text = Lang.T("hisEmpty");
+            _btnClose.Text = Lang.T("hisClose");
+            Bar.SyncLanguage();
             Reload();
         }
 
@@ -78,9 +87,8 @@ namespace BinTimer
             }
 
             _summary.Text = items.Count == 0
-                ? "暂无记录"
-                : "共 " + items.Count + " 条   ·   累计释放 " + RecycleBin.FormatSize(freed) +
-                  "   ·   " + RecycleBin.FormatCount(removed);
+                ? Lang.T("hisSumNone")
+                : Lang.F("hisSum", items.Count, RecycleBin.FormatSize(freed), RecycleBin.FormatCount(removed));
 
             _clear.Visible = items.Count > 0;
             _empty.Visible = items.Count == 0;
@@ -90,8 +98,8 @@ namespace BinTimer
         private void ClearClick(object sender, EventArgs e)
         {
             DialogResult r = MessageBox.Show(this,
-                "确定清空全部清理记录吗？\r\n\r\n只删除记录文本，不会影响回收站里的文件。",
-                "清理记录", MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
+                Lang.T("hisClearConfirm"),
+                Lang.T("hisTitle"), MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
             if (r != DialogResult.OK) return;
 
             History.Clear();
@@ -156,12 +164,13 @@ namespace BinTimer
 
                         Ui.Left(g, it.Time.ToString("yyyy-MM-dd HH:mm"), Ui.F, Ui.TextStrong, 16, y + 6, 160, 17);
 
-                        bool blocked = it.Reason != null && it.Reason.StartsWith("被拦截", StringComparison.Ordinal);
+                        bool blocked = History.IsBlocked(it);
                         Color rc = blocked ? Ui.Warn : (it.Manual ? Ui.LinkColor : Ui.TextDim);
-                        Ui.Right(g, it.Reason, Ui.FSmall, rc, Width - 236, y + 7, 220, 16);
+                        Ui.Right(g, History.Describe(it), Ui.FSmall, rc, Width - 246, y + 7, 230, 16);
 
-                        string detail = "释放 " + RecycleBin.FormatSize(it.Freed) + "   ·   清除 " + RecycleBin.FormatCount(it.Count);
-                        if (it.Remaining > 0) detail += "   ·   剩余 " + RecycleBin.FormatCount(it.Remaining);
+                        string detail = Lang.F("hisFreed", RecycleBin.FormatSize(it.Freed), RecycleBin.FormatCount(it.Count));
+                        if (it.Kept > 0) detail += Lang.F("hisKept", it.Kept);
+                        if (it.Remaining > 0) detail += Lang.F("hisLeft", RecycleBin.FormatCount(it.Remaining));
                         Ui.Left(g, detail, Ui.FSmall, Ui.TextDim, 16, y + 23, Width - 32, 16);
 
                         g.DrawLine(hair, 16, y + RowH - 1, Width - 16, y + RowH - 1);
@@ -177,6 +186,7 @@ namespace BinTimer
                         g.FillRectangle(b, Width - 5, top, 3, thumbH);
                 }
             }
+
         }
     }
 }

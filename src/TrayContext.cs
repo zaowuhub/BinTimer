@@ -16,16 +16,18 @@ namespace BinTimer
     {
         private readonly Config _cfg;
         private readonly NotifyIcon _tray;
-        private readonly ContextMenuStrip _menu;
+        private ContextMenuStrip _menu;
         private readonly System.Windows.Forms.Timer _timer;
         private readonly System.Windows.Forms.Timer _updateTimer;
         private bool _busyUpdate;
 
-        private readonly ToolStripMenuItem _miStatus;
-        private readonly ToolStripMenuItem _miClean;
-        private readonly ToolStripMenuItem _miAuto;
-        private readonly ToolStripMenuItem _miStartup;
-        private readonly ToolStripMenuItem _miUpdate;
+        private ToolStripMenuItem _miStatus;
+        private ToolStripMenuItem _miClean;
+        private ToolStripMenuItem _miAuto;
+        private ToolStripMenuItem _miStartup;
+        private ToolStripMenuItem _miUpdate;
+
+        private SettingsForm _settingsForm;
 
         private readonly Icon _iconNormal;
         private readonly Icon _iconAlert;
@@ -46,104 +48,26 @@ namespace BinTimer
         public TrayContext()
         {
             _cfg = Config.Load();
+            Lang.Set(_cfg.Language);
 
             _iconNormal = AppRes.Normal;
             _iconAlert = AppRes.Alert;
 
-            _miStatus = new ToolStripMenuItem("回收站：统计中…");
-            _miStatus.Enabled = false;
-
-            _miClean = new ToolStripMenuItem("立即清理回收站");
-            _miClean.Enabled = false;
-            _miClean.Click += delegate { ManualClean(); };
-
-            ToolStripMenuItem miSettings = new ToolStripMenuItem("设置…");
-            miSettings.Click += delegate { ShowSettings(); };
-
-            ToolStripMenuItem miHistory = new ToolStripMenuItem("清理记录…");
-            miHistory.Click += delegate { ShowHistory(); };
-
-            ToolStripMenuItem miPreview = new ToolStripMenuItem("试运行（看看会清掉什么）");
-            miPreview.Click += delegate { ShowPreview(); };
-
-            ToolStripMenuItem miPlan = new ToolStripMenuItem("上次清理清单");
-            miPlan.Click += delegate { OpenFile(Config.PlanPath, "还没有清理清单，先清理或试运行一次。"); };
-
-            ToolStripMenuItem miOpenBin = new ToolStripMenuItem("打开回收站");
-            miOpenBin.Click += delegate
-            {
-                try { Process.Start("explorer.exe", "shell:RecycleBinFolder"); }
-                catch { }
-            };
-
-            _miAuto = new ToolStripMenuItem("启用自动清理");
-            _miAuto.Click += delegate
-            {
-                _cfg.Enabled = !_cfg.Enabled;
-                _cfg.Save();
-                _noProgressCount = 0;
-                _backoffUntil = DateTime.MinValue;
-                UpdateMenuState();
-                ApplyStatus(_lastSize, _lastCount);
-            };
-
-            _miStartup = new ToolStripMenuItem("开机自动启动");
-            _miStartup.Click += delegate
-            {
-                bool target = !AutoStart.IsEnabled();
-                if (!AutoStart.SetEnabled(target))
-                {
-                    MessageBox.Show("设置开机启动失败，可能被安全软件拦截。", "BinTimer",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                UpdateMenuState();
-            };
-
-            ToolStripMenuItem miConfig = new ToolStripMenuItem("打开配置目录");
-            miConfig.Click += delegate
-            {
-                try { Process.Start("explorer.exe", "\"" + Config.ConfigDir + "\""); }
-                catch { }
-            };
-
-            _miUpdate = new ToolStripMenuItem("检查更新…");
-            _miUpdate.Click += delegate { BeginCheckUpdate(true); };
-
-            ToolStripMenuItem miExit = new ToolStripMenuItem("退出");
-            miExit.Click += delegate { ExitApp(); };
-
-            _menu = new ContextMenuStrip();
-            _menu.Renderer = new MenuRenderer();
-            _menu.Font = Ui.F;
-            _menu.BackColor = Color.FromArgb(45, 45, 45);
-            _menu.ForeColor = Ui.Text;
-            _menu.Padding = new Padding(0, 5, 0, 5);
-            _menu.ImageScalingSize = new Size(16, 16);
-            _miStatus.Font = Ui.FBold;
-            _miStatus.ForeColor = Ui.TextStrong;
-
-            ToolStripItem[] items = new ToolStripItem[] {
-                _miStatus, null, _miClean, miSettings, miHistory, null,
-                miPreview, miPlan, miOpenBin, null,
-                _miAuto, _miStartup, miConfig, null, _miUpdate, miExit
-            };
-            foreach (ToolStripItem it in items)
-            {
-                if (it == null) _menu.Items.Add(new ToolStripSeparator());
-                else
-                {
-                    it.Padding = new Padding(0, 4, 0, 4);
-                    _menu.Items.Add(it);
-                }
-            }
-            _menu.Opening += delegate { RequestQuery(null, true); };
+            BuildMenu();
 
             _tray = new NotifyIcon();
             _tray.ContextMenuStrip = _menu;
             _tray.Icon = _iconNormal;
-            _tray.Text = "BinTimer 回收站自动清理";
+            _tray.Text = Lang.T("trayName");
             _tray.Visible = true;
-            _tray.DoubleClick += delegate { ShowSettings(); };
+            _tray.MouseClick += delegate(object s, MouseEventArgs e)
+            {
+                if (e.Button == MouseButtons.Left) ShowFromTray();
+            };
+            _tray.MouseDoubleClick += delegate(object s, MouseEventArgs e)
+            {
+                if (e.Button == MouseButtons.Left) ShowFromTray();
+            };
             _tray.BalloonTipClicked += delegate { ShowSettings(); };
 
             _timer = new System.Windows.Forms.Timer();
@@ -177,6 +101,138 @@ namespace BinTimer
             _lastQueryUtc = DateTime.UtcNow;
             ApplyStatus(size, count);
             RecycleBin.TrimWorkingSet();
+
+            Lang.Changed += LangChanged;
+        }
+
+        /// <summary>语言变化：重建托盘菜单（菜单项多，重建比逐项改文案更稳）。</summary>
+        private void LangChanged(object sender, EventArgs e)
+        {
+            try
+            {
+                BuildMenu();
+                _tray.ContextMenuStrip = _menu;
+                _tray.Text = Lang.T("trayName");
+                UpdateMenuState();
+                ApplyStatus(_lastSize, _lastCount);
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>构造托盘菜单：所有文案都走 Lang，切语言时整体重建。</summary>
+        private void BuildMenu()
+        {
+            ContextMenuStrip menu = new ContextMenuStrip();
+            menu.Renderer = new MenuRenderer();
+            menu.Font = Ui.F;
+            menu.BackColor = Color.FromArgb(45, 45, 45);
+            menu.ForeColor = Ui.Text;
+            menu.Padding = new Padding(0, 5, 0, 5);
+            menu.ImageScalingSize = new Size(16, 16);
+
+            _miStatus = new ToolStripMenuItem(Lang.T("menuScanning"));
+            _miStatus.Enabled = false;
+            _miStatus.Font = Ui.FBold;
+            _miStatus.ForeColor = Ui.TextStrong;
+
+            _miClean = new ToolStripMenuItem(Lang.T("menuCleanNow"));
+            _miClean.Enabled = false;
+            _miClean.Click += delegate { ManualClean(); };
+
+            ToolStripMenuItem miSettings = new ToolStripMenuItem(Lang.T("menuSettings"));
+            miSettings.Click += delegate { ShowSettings(); };
+
+            ToolStripMenuItem miHistory = new ToolStripMenuItem(Lang.T("menuHistory"));
+            miHistory.Click += delegate { ShowHistory(); };
+
+            ToolStripMenuItem miPreview = new ToolStripMenuItem(Lang.T("menuPreview"));
+            miPreview.Click += delegate { ShowPreview(); };
+
+            ToolStripMenuItem miPlan = new ToolStripMenuItem(Lang.T("menuLastPlan"));
+            miPlan.Click += delegate
+            {
+                OpenFile(Config.PlanPath, Lang.IsEn
+                    ? "No clean list yet - clean once or run a dry run first."
+                    : "还没有清理清单，先清理或试运行一次。");
+            };
+
+            ToolStripMenuItem miOpenBin = new ToolStripMenuItem(Lang.T("menuOpenBin"));
+            miOpenBin.Click += delegate
+            {
+                try { Process.Start("explorer.exe", "shell:RecycleBinFolder"); }
+                catch { }
+            };
+
+            _miAuto = new ToolStripMenuItem(Lang.T("menuAutoOn"));
+            _miAuto.Click += delegate
+            {
+                _cfg.Enabled = !_cfg.Enabled;
+                _cfg.Save();
+                _noProgressCount = 0;
+                _backoffUntil = DateTime.MinValue;
+                UpdateMenuState();
+                ApplyStatus(_lastSize, _lastCount);
+            };
+
+            _miStartup = new ToolStripMenuItem(Lang.T("menuStartup"));
+            _miStartup.Click += delegate
+            {
+                bool target = !AutoStart.IsEnabled();
+                if (!AutoStart.SetEnabled(target))
+                {
+                    MessageBox.Show(Lang.T("msgStartupFail"), "BinTimer",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                UpdateMenuState();
+            };
+
+            ToolStripMenuItem miConfig = new ToolStripMenuItem(Lang.T("menuConfigDir"));
+            miConfig.Click += delegate
+            {
+                try { Process.Start("explorer.exe", "\"" + Config.ConfigDir + "\""); }
+                catch { }
+            };
+
+            _miUpdate = new ToolStripMenuItem(Lang.T("menuUpdate"));
+            _miUpdate.Click += delegate { BeginCheckUpdate(true); };
+
+            ToolStripMenuItem miExit = new ToolStripMenuItem(Lang.T("menuExit"));
+            miExit.Click += delegate { ExitApp(); };
+
+            ToolStripItem[] order = new ToolStripItem[] {
+                _miStatus, null, _miClean, miSettings, miHistory, null,
+                miPreview, miPlan, miOpenBin, null,
+                _miAuto, _miStartup, miConfig, null, _miUpdate, miExit
+            };
+            foreach (ToolStripItem it in order)
+            {
+                if (it == null) menu.Items.Add(new ToolStripSeparator());
+                else
+                {
+                    it.Padding = new Padding(0, 4, 0, 4);
+                    menu.Items.Add(it);
+                }
+            }
+            menu.Opening += delegate { RequestQuery(null, true); };
+
+            ContextMenuStrip old = _menu;
+            _menu = menu;
+            if (_tray != null) _tray.ContextMenuStrip = _menu;
+            if (old != null) old.Dispose();
+            UpdateMenuState();
+        }
+
+        /// <summary>点托盘图标：窗口藏着就还原，已经开着就提到前面；都没有才新建。</summary>
+        private void ShowFromTray()
+        {
+            if (_settingsForm != null)
+            {
+                _settingsForm.ShowFromTray();
+                return;
+            }
+            ShowSettings();
         }
 
         private void EnsureUiContext()
@@ -189,8 +245,9 @@ namespace BinTimer
 
         private void UpdateMenuState()
         {
+            if (_miAuto == null || _miStartup == null) return;
             _miAuto.Checked = _cfg.Enabled;
-            _miAuto.Text = _cfg.Enabled ? "启用自动清理" : "已暂停自动清理（点击恢复）";
+            _miAuto.Text = Lang.T(_cfg.Enabled ? "menuAutoOn" : "menuAutoOff");
             _miStartup.Checked = AutoStart.IsEnabled();
         }
 
@@ -200,20 +257,21 @@ namespace BinTimer
             _lastSize = size;
             _lastCount = count;
 
-            string text = "回收站：" + RecycleBin.FormatSize(size) + " / " + RecycleBin.FormatCount(count);
-            _miStatus.Text = text;
-            _miClean.Enabled = count > 0 && !_cleaning;
+            string sep = Lang.IsEn ? ": " : "：";
+            string text = Lang.T("rb") + sep + RecycleBin.FormatSize(size) + " / " + RecycleBin.FormatCount(count);
+            if (_miStatus != null) _miStatus.Text = text;
+            if (_miClean != null) _miClean.Enabled = count > 0 && !_cleaning;
 
             bool alert = count > 0 && (TriggerSize() || TriggerCount());
             Icon icon = alert ? _iconAlert : _iconNormal;
             if (!ReferenceEquals(_tray.Icon, icon)) _tray.Icon = icon;
 
             string tip;
-            if (_cleaning) tip = "BinTimer｜正在清理回收站…";
+            if (_cleaning) tip = Lang.T("tipCleaning");
             else
             {
                 tip = "BinTimer｜" + text;
-                if (!_cfg.Enabled) tip += "（自动清理已暂停）";
+                if (!_cfg.Enabled) tip += Lang.T("tipPaused");
             }
             if (tip.Length > 63) tip = tip.Substring(0, 63);
             _tray.Text = tip;
@@ -305,12 +363,12 @@ namespace BinTimer
 
             if (TriggerSize() || TriggerCount() || TriggerTime())
             {
-                string reason;
-                if (TriggerSize()) reason = "容量达到上限";
-                else if (TriggerCount()) reason = "文件数量达到上限";
-                else reason = "距上次清理已到时间";
+                string code;
+                if (TriggerSize()) code = History.CodeSize;
+                else if (TriggerCount()) code = History.CodeCount;
+                else code = History.CodeTime;
 
-                StartClean(true, reason, _lastSize, _lastCount);
+                StartClean(true, code, null, _lastSize, _lastCount);
             }
         }
 
@@ -323,22 +381,21 @@ namespace BinTimer
 
             if (count <= 0)
             {
-                MessageBox.Show("回收站已经是空的了。", "BinTimer",
+                MessageBox.Show(Lang.T("msgEmptyBin"), "BinTimer",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             DialogResult r = MessageBox.Show(
-                "确定要清空回收站吗？\r\n\r\n当前：" + RecycleBin.FormatSize(size) + " / " + RecycleBin.FormatCount(count) +
-                "\r\n此操作不可撤销。",
+                Lang.F("msgConfirmClean", RecycleBin.FormatSize(size), RecycleBin.FormatCount(count), ""),
                 "BinTimer", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
             if (r != DialogResult.OK) return;
 
-            StartClean(false, "手动清理", size, count);
+            StartClean(false, History.CodeManual, null, size, count);
         }
 
         /// <summary>后台线程执行清理，绝不让文件操作阻塞 UI。</summary>
-        private void StartClean(bool auto, string reason, long sizeBefore, long countBefore)
+        private void StartClean(bool auto, string code, string arg, long sizeBefore, long countBefore)
         {
             if (_cleaning) return;
             EnsureUiContext();
@@ -374,7 +431,7 @@ namespace BinTimer
 
                 try
                 {
-                    _ui.Post(delegate { FinishClean(auto, reason, res, sizeBefore, countBefore); }, null);
+                    _ui.Post(delegate { FinishClean(auto, code, arg, res, sizeBefore, countBefore); }, null);
                 }
                 catch
                 {
@@ -385,7 +442,7 @@ namespace BinTimer
             th.Start();
         }
 
-        private void FinishClean(bool auto, string reason, CleanResult res, long sizeBefore, long countBefore)
+        private void FinishClean(bool auto, string code, string arg, CleanResult res, long sizeBefore, long countBefore)
         {
             _cleaning = false;
 
@@ -400,13 +457,11 @@ namespace BinTimer
             if (freed < 0) freed = 0;
 
             bool sysMode = res != null && res.SystemMode;
-            string why = sysMode ? reason + "·SYSTEM" : reason;
             long keptByRule = res != null ? res.Protected : 0;
-            if (keptByRule > 0) why += "·保留" + keptByRule + "项";
 
             if (removed > 0 || (countAfter == 0 && countBefore > 0))
             {
-                History.Add(freed, removed, !auto, why, countAfter);
+                History.Add(freed, removed, !auto, code, arg, keptByRule, sysMode, countAfter);
                 _cfg.LastClean = DateTime.Now;
                 _noProgressCount = 0;
                 _blockedBy = null;
@@ -414,55 +469,56 @@ namespace BinTimer
 
                 if (_cfg.Notify)
                 {
-                    string body = "释放 " + RecycleBin.FormatSize(freed) + "，清除 " + RecycleBin.FormatCount(removed) + "。";
-                    if (keptByRule > 0) body += "\r\n保留了最近删除的 " + keptByRule + " 项。";
-                    if (countAfter > 0) body += "\r\n仍有 " + RecycleBin.FormatCount(countAfter) + " 未清掉。";
-                    _tray.ShowBalloonTip(4000, auto ? "已自动清理回收站" : "已清理回收站", body, ToolTipIcon.Info);
+                    string body = Lang.F("balloonBody", RecycleBin.FormatSize(freed), RecycleBin.FormatCount(removed));
+                    if (keptByRule > 0) body += Lang.F("balloonKeptLine", keptByRule);
+                    if (countAfter > 0) body += Lang.F("balloonLeftLine", RecycleBin.FormatCount(countAfter));
+                    _tray.ShowBalloonTip(4000, Lang.T(auto ? "balloonAutoTitle" : "balloonManualTitle"), body, ToolTipIcon.Info);
                 }
             }
             else if (keptByRule > 0)
             {
                 // 触发条件满足了，但条目全在保护期内：不清、不算失败，重置计时后过一会儿再看
-                History.Add(0, 0, !auto, why, countAfter);
+                History.Add(0, 0, !auto, code, arg, keptByRule, sysMode, countAfter);
                 _cfg.LastClean = DateTime.Now;
                 _noProgressCount = 0;
                 _backoffUntil = DateTime.Now.AddMinutes(30);
 
                 if (_cfg.Notify)
                 {
-                    _tray.ShowBalloonTip(4000, "暂不清空回收站",
-                        "回收站里的 " + keptByRule + " 项都是最近删除的，已按保护规则保留。", ToolTipIcon.Info);
+                    _tray.ShowBalloonTip(4000, Lang.T("balloonKeepTitle"),
+                        Lang.F("balloonKeepBody", keptByRule), ToolTipIcon.Info);
                 }
             }
             else if (sysMode)
             {
                 // SYSTEM 通道没成功：通常是取消了 UAC 或提权被拒，不暂停自动清理，只退避
-                string msg = string.IsNullOrEmpty(res.FirstError) ? "未知原因" : res.FirstError;
+                string msg = string.IsNullOrEmpty(res.FirstError) ? Lang.T("unknown") : res.FirstError;
                 _noProgressCount++;
                 _backoffUntil = DateTime.Now.AddMinutes(30);
-                History.Add(0, 0, !auto, "SYSTEM 清理失败", countAfter);
+                History.Add(0, 0, !auto, History.CodeSysFail, null, 0, true, countAfter);
 
                 if (_cfg.Notify && (DateTime.Now - _blockedNotifiedAt).TotalHours >= 1)
                 {
                     _blockedNotifiedAt = DateTime.Now;
-                    _tray.ShowBalloonTip(7000, "以 SYSTEM 权限清理失败", msg, ToolTipIcon.Warning);
+                    _tray.ShowBalloonTip(7000, Lang.T("balloonSysFailTitle"), msg, ToolTipIcon.Warning);
                 }
             }
             else if (res != null && res.Blocked)
             {
                 // 被安全软件整体拦截：记录一次，退避 30 分钟，并只提醒一次
-                string who = string.IsNullOrEmpty(res.Blocker) ? "安全软件" : res.Blocker;
+                string whoRaw = res.Blocker ?? "";
+                string who = whoRaw.Length == 0 ? Lang.T("security") : whoRaw;
                 _blockedBy = who;
                 _noProgressCount++;
                 _backoffUntil = DateTime.Now.AddMinutes(30);
-                History.Add(0, 0, !auto, "被拦截：" + who, countAfter);
+                // 记录里存原始名字（空就留空），显示时再按当前语言补“安全软件”
+                History.Add(0, 0, !auto, History.CodeBlocked, whoRaw, 0, sysMode, countAfter);
 
                 if ((DateTime.Now - _blockedNotifiedAt).TotalHours >= 6)
                 {
                     _blockedNotifiedAt = DateTime.Now;
-                    _tray.ShowBalloonTip(8000, "清理被 " + who + " 拦截",
-                        "删除请求被安全软件拒绝（连新建的测试文件都删不掉）。\r\n请把 BinTimer.exe 加入 " + who +
-                        " 的信任区，或在它的防护设置里关闭“回收站/文件保护”。", ToolTipIcon.Warning);
+                    _tray.ShowBalloonTip(8000, Lang.F("balloonBlockTitle", who),
+                        Lang.F("balloonBlockBody", who), ToolTipIcon.Warning);
                 }
                 _tray.Icon = _iconAlert;
             }
@@ -476,8 +532,8 @@ namespace BinTimer
                     _cfg.Enabled = false;
                     if (_cfg.Notify)
                     {
-                        _tray.ShowBalloonTip(6000, "已暂停自动清理",
-                            "多次清理都没有删掉任何项目，自动清理已暂停。\r\n右键托盘图标 → 设置 可重新开启。",
+                        _tray.ShowBalloonTip(6000, Lang.T("balloonPausedTitle"),
+                            Lang.T("balloonPausedBody"),
                             ToolTipIcon.Warning);
                     }
                 }
@@ -500,7 +556,7 @@ namespace BinTimer
             }
             catch (Exception ex)
             {
-                MessageBox.Show("生成清单失败：" + ex.Message, "BinTimer",
+                MessageBox.Show((Lang.IsEn ? "Could not build the list: " : "生成清单失败：") + ex.Message, "BinTimer",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             RecycleBin.TrimWorkingSet();
@@ -537,19 +593,31 @@ namespace BinTimer
 
         private void ShowSettings()
         {
-            using (SettingsForm f = new SettingsForm(_cfg))
+            if (_settingsForm != null)
             {
-                DialogResult r = f.ShowDialog();
-                if (r == DialogResult.OK)
+                _settingsForm.ShowFromTray();
+                return;
+            }
+
+            SettingsForm f = new SettingsForm(_cfg);
+            _settingsForm = f;
+            f.FormClosed += delegate
+            {
+                _settingsForm = null;
+                if (f.Saved)
                 {
                     _timer.Interval = Math.Max(5, _cfg.CheckIntervalSec) * 1000;
                     _noProgressCount = 0;
                     _backoffUntil = DateTime.MinValue;
+                    UpdateMenuState();
+                    ApplyStatus(_lastSize, _lastCount);
                 }
-            }
-            UpdateMenuState();
-            RequestQuery(null, true);
-            RecycleBin.TrimWorkingSet();
+                RequestQuery(null, true);
+                RecycleBin.TrimWorkingSet();
+            };
+            // 非模态：点最小化只是隐藏，再点托盘图标能原样回来（输入不会丢）
+            f.Show();
+            f.Activate();
         }
 
         private void Post(Action action)
@@ -566,7 +634,7 @@ namespace BinTimer
             {
                 if (manual)
                 {
-                    MessageBox.Show("正在处理上一次的更新请求，请稍候。", "BinTimer",
+                    MessageBox.Show(Lang.T("updBusy"), "BinTimer",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 return;
@@ -575,7 +643,7 @@ namespace BinTimer
             _busyUpdate = true;
             if (manual)
             {
-                _miUpdate.Text = "正在检查更新…";
+                _miUpdate.Text = Lang.T("menuUpdateChecking");
                 _miUpdate.Enabled = false;
             }
 
@@ -605,37 +673,37 @@ namespace BinTimer
         {
             _busyUpdate = false;
             _miUpdate.Enabled = true;
-            _miUpdate.Text = "检查更新…";
+            _miUpdate.Text = Lang.T("menuUpdate");
 
             if (info == null)
             {
                 if (manual)
                 {
                     MessageBox.Show(
-                        err != null ? err : ("已经是最新版本（v" + Updater.CurrentText + "）。"),
+                        err != null ? err : Lang.F("updToDate", Updater.CurrentText),
                         "BinTimer", MessageBoxButtons.OK,
                         err != null ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
                 }
                 return;
             }
 
-            _miUpdate.Text = "发现新版本 v" + Updater.Short(info.Version) + "，点击更新";
+            _miUpdate.Text = Lang.F("menuUpdateFound", Updater.Short(info.Version));
 
             if (!manual)
             {
-                _tray.ShowBalloonTip(7000, "BinTimer 有新版本 v" + Updater.Short(info.Version),
-                    "右键托盘图标 → 检查更新，可以一键升级（约 " + RecycleBin.FormatSize(info.Size) + "）。",
+                _tray.ShowBalloonTip(7000, Lang.F("updBalloonTitle", Updater.Short(info.Version)),
+                    Lang.F("updBalloonBody", RecycleBin.FormatSize(info.Size)),
                     ToolTipIcon.Info);
                 return;
             }
 
-            string body = "当前版本：v" + Updater.CurrentText + "\r\n" +
-                          "最新版本：v" + Updater.Short(info.Version) +
-                          (info.Size > 0 ? "\r\n文件大小：" + RecycleBin.FormatSize(info.Size) : "") +
-                          (info.Notes.Length > 0 ? "\r\n\r\n更新内容：\r\n" + info.Notes : "") +
-                          "\r\n\r\n现在就下载并更新？（完成后程序会自动重启）";
+            string body = Lang.F("updLineCurrent", Updater.CurrentText) + "\r\n" +
+                          Lang.F("updLineLatest", Updater.Short(info.Version)) +
+                          (info.Size > 0 ? "\r\n" + Lang.F("updLineSize", RecycleBin.FormatSize(info.Size)) : "") +
+                          (info.Notes.Length > 0 ? "\r\n\r\n" + Lang.T("updNotes") + "\r\n" + info.Notes : "") +
+                          "\r\n\r\n" + Lang.T("updAsk");
 
-            if (MessageBox.Show(body, "发现新版本", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+            if (MessageBox.Show(body, Lang.T("updFoundTitle"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
             {
                 StartDownload(info);
             }
@@ -644,7 +712,7 @@ namespace BinTimer
         private void StartDownload(UpdateInfo info)
         {
             _busyUpdate = true;
-            _miUpdate.Text = "正在下载 v" + Updater.Short(info.Version) + "…";
+            _miUpdate.Text = Lang.F("menuUpdateDownload", Updater.Short(info.Version));
             _miUpdate.Enabled = false;
 
             ThreadPool.QueueUserWorkItem(delegate
@@ -661,20 +729,19 @@ namespace BinTimer
 
                     if (!ok)
                     {
-                        _miUpdate.Text = "检查更新…";
-                        MessageBox.Show(err, "更新失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        _miUpdate.Text = Lang.T("menuUpdate");
+                        MessageBox.Show(err, Lang.T("updFailTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return;
                     }
 
-                    _miUpdate.Text = "重启完成更新…";
+                    _miUpdate.Text = Lang.T("menuUpdateRestart");
                     DialogResult r = MessageBox.Show(
-                        "v" + Updater.Short(info.Version) + " 已下载并通过 SHA256 校验。\r\n\r\n" +
-                        "点“确定”后会立即退出并替换程序文件，约 3 秒后自动重新启动。",
-                        "更新就绪", MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
+                        Lang.F("updReadyBody", Updater.Short(info.Version)),
+                        Lang.T("updReadyTitle"), MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
 
                     if (r != DialogResult.OK)
                     {
-                        _miUpdate.Text = "检查更新…";
+                        _miUpdate.Text = Lang.T("menuUpdate");
                         return;
                     }
 
@@ -685,8 +752,8 @@ namespace BinTimer
                     }
                     else
                     {
-                        _miUpdate.Text = "检查更新…";
-                        MessageBox.Show(aerr, "更新失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        _miUpdate.Text = Lang.T("menuUpdate");
+                        MessageBox.Show(aerr, Lang.T("updFailTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                 });
             });

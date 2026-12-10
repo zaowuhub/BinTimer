@@ -27,6 +27,7 @@ namespace BinTimer
         public int KeepHours = 2;                // 保护时长（小时）
         public bool SystemMode = false;          // 以 SYSTEM 权限清理（高级，避免安全软件拦截）
         public bool AutoUpdate = true;           // 启动后每天静默检查一次新版本
+        public string Language = "zh";           // 界面语言：zh / en
         public DateTime LastClean = DateTime.MinValue;
         public DateTime LastUpdateCheck = DateTime.MinValue;
 
@@ -111,6 +112,7 @@ namespace BinTimer
                         case "keep_hours": c.KeepHours = Clamp(ToInt(val, c.KeepHours), 0, 720); break;
                         case "system_mode": c.SystemMode = ToBool(val, c.SystemMode); break;
                         case "auto_update": c.AutoUpdate = ToBool(val, c.AutoUpdate); break;
+                        case "language": c.Language = (val.Trim().ToLowerInvariant() == "en") ? "en" : "zh"; break;
                         case "last_clean": c.LastClean = ToDate(val); break;
                         case "last_update_check": c.LastUpdateCheck = ToDate(val); break;
                     }
@@ -132,6 +134,20 @@ namespace BinTimer
             return c;
         }
 
+        /// <summary>只改界面语言并落盘（其余配置从磁盘读回，不会被覆盖）。</summary>
+        public static void SaveLanguage(string code)
+        {
+            try
+            {
+                Config c = Load();
+                c.Language = (code == "en") ? "en" : "zh";
+                c.Save();
+            }
+            catch
+            {
+            }
+        }
+
         public void Save()
         {
             try
@@ -144,6 +160,7 @@ namespace BinTimer
                 sb.AppendLine("Notify=" + (Notify ? "1" : "0"));
                 sb.AppendLine("SystemMode=" + (SystemMode ? "1" : "0"));
                 sb.AppendLine("Auto_Update=" + (AutoUpdate ? "1" : "0"));
+                sb.AppendLine("Language=" + (Language == "en" ? "en" : "zh"));
                 sb.AppendLine("[Rules]");
                 sb.AppendLine("Rule_Size=" + (RuleSize ? "1" : "0"));
                 sb.AppendLine("Size_MB=" + SizeMB.ToString("0.##", CultureInfo.InvariantCulture));

@@ -95,6 +95,10 @@ namespace BinTimer
     internal class PsDialog : Form
     {
         protected readonly Panel Content;
+        protected readonly PsTitleBar Bar;
+
+        /// <summary>为 true 时表示用户点了最小化：窗口只隐藏，再次点击托盘图标恢复。</summary>
+        public bool HiddenToTray { get; private set; }
 
         public PsDialog(string title, Size clientSize)
         {
@@ -115,16 +119,67 @@ namespace BinTimer
             Content.BackColor = Ui.FormBg;
             Controls.Add(Content);
 
-            PsTitleBar bar = new PsTitleBar(title);
-            bar.SetBounds(0, 0, clientSize.Width - 2, PsTitleBar.BarHeight);
-            bar.CloseClicked += delegate { OnCloseClicked(); };
-            Content.Controls.Add(bar);
+            Bar = new PsTitleBar(title);
+            Bar.SetBounds(0, 0, clientSize.Width - 2, PsTitleBar.BarHeight);
+            Bar.CloseClicked += delegate { OnCloseClicked(); };
+            Bar.MinimizeClicked += delegate { OnMinimizeClicked(); };
+            Bar.LanguageClicked += delegate { OnLanguageClicked(); };
+            Content.Controls.Add(Bar);
         }
 
         protected virtual void OnCloseClicked()
         {
-            DialogResult = DialogResult.Cancel;
+            // 非模态窗口不能设置 DialogResult（会抛异常），只有模态时才写
+            if (Modal) DialogResult = DialogResult.Cancel;
             Close();
+        }
+
+        /// <summary>最小化：不退出、不销毁，只是隐藏到托盘，下次点图标回来还是原样。</summary>
+        protected virtual void OnMinimizeClicked()
+        {
+            HiddenToTray = true;
+            Hide();
+        }
+
+        /// <summary>语言按钮：切换语言 → 写回配置 → 通知所有窗口换文案。</summary>
+        protected virtual void OnLanguageClicked()
+        {
+            string code = Lang.Toggle();
+            Config.SaveLanguage(code);
+            Bar.SyncLanguage();
+        }
+
+        /// <summary>从托盘恢复：把隐藏的窗口重新显示并置前。</summary>
+        public void ShowFromTray()
+        {
+            HiddenToTray = false;
+            // 用 Visible 而不是 Show()：Show() 对“已用 ShowDialog 打开、只是被 Hide 起来”的窗口会抛异常
+            Visible = true;
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Activate();
+            BringToFront();
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Lang.Changed += LangChanged;
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            Lang.Changed -= LangChanged;
+            base.OnHandleDestroyed(e);
+        }
+
+        private void LangChanged(object sender, EventArgs e)
+        {
+            ApplyLanguage();
+        }
+
+        /// <summary>子类覆盖：用当前语言重置所有控件文案（不重建控件，不丢用户输入）。</summary>
+        protected virtual void ApplyLanguage()
+        {
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
@@ -138,13 +193,17 @@ namespace BinTimer
         }
     }
 
-    /// <summary>24px 标题栏：只有标题文字和关闭按钮，无图标。</summary>
+    /// <summary>24px 标题栏：标题文字 + 语言切换 + 最小化 + 关闭。</summary>
     internal sealed class PsTitleBar : Panel
     {
         public const int BarHeight = 24;
+        private const int BtnW = 24;
+        private const int LangW = 28;
 
         private readonly string _title;
         private readonly PsCloseButton _close;
+        private readonly PsMinButton _min;
+        private readonly PsLangButton _lang;
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool ReleaseCapture();
@@ -153,6 +212,8 @@ namespace BinTimer
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
 
         public event EventHandler CloseClicked;
+        public event EventHandler MinimizeClicked;
+        public event EventHandler LanguageClicked;
 
         public PsTitleBar(string title)
         {
@@ -162,16 +223,44 @@ namespace BinTimer
             BackColor = Ui.TitleBg;
             Height = BarHeight;
 
+            _lang = new PsLangButton();
+            _lang.Click += delegate { if (LanguageClicked != null) LanguageClicked(this, EventArgs.Empty); };
+            Controls.Add(_lang);
+            SyncLanguage();
+
+            _min = new PsMinButton();
+            _min.Click += delegate { if (MinimizeClicked != null) MinimizeClicked(this, EventArgs.Empty); };
+            Controls.Add(_min);
+
             _close = new PsCloseButton();
-            _close.SetBounds(Width - BarHeight, 0, BarHeight, BarHeight);
             _close.Click += delegate { if (CloseClicked != null) CloseClicked(this, EventArgs.Empty); };
             Controls.Add(_close);
+
+            LayoutButtons();
+        }
+
+        /// <summary>语言按钮文字（EN / 中）跟着当前语言走。</summary>
+        public void SyncLanguage()
+        {
+            if (_lang == null) return;
+            _lang.Text = Lang.SwitchLabel;
+            _lang.Tip = Lang.T("barLangTip");
+            _lang.Invalidate();
+        }
+
+        private void LayoutButtons()
+        {
+            if (_close == null) return;
+            int w = Width;
+            _close.SetBounds(w - BtnW, 0, BtnW, BarHeight);
+            _min.SetBounds(w - BtnW * 2, 0, BtnW, BarHeight);
+            _lang.SetBounds(w - BtnW * 2 - LangW, 0, LangW, BarHeight);
         }
 
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            if (_close != null) _close.SetBounds(Width - BarHeight, 0, BarHeight, BarHeight);
+            LayoutButtons();
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -193,9 +282,73 @@ namespace BinTimer
             {
                 g.DrawLine(p, 0, Height - 1, Width, Height - 1);
             }
-            Ui.Left(g, _title, Ui.FTitle, Ui.Text, 9, 0, Width - BarHeight - 12, Height);
+            int textRight = Width - BtnW * 2 - LangW - 8;
+            Ui.Left(g, _title, Ui.FTitle, Ui.Text, 9, 0, textRight - 9, Height);
         }
     }
+
+    /// <summary>标题栏最小化按钮：一条横线，悬停浅底。</summary>
+    internal sealed class PsMinButton : Control
+    {
+        private bool _hover;
+
+        public PsMinButton()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+            Cursor = Cursors.Default;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            if (_hover)
+            {
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(62, 62, 62)))
+                    g.FillRectangle(b, ClientRectangle);
+            }
+            int cy = Height / 2;
+            using (Pen p = new Pen(_hover ? Color.White : Color.FromArgb(190, 190, 190), 1.3f))
+            {
+                g.DrawLine(p, Width / 2 - 4, cy + 1, Width / 2 + 4, cy + 1);
+            }
+        }
+    }
+
+    /// <summary>标题栏语言按钮：显示 EN / 中，悬停浅底。</summary>
+    internal sealed class PsLangButton : Control
+    {
+        private bool _hover;
+        public string Tip = "";
+
+        public PsLangButton()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+            Cursor = Cursors.Hand;
+            Text = "EN";
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            if (_hover)
+            {
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(62, 62, 62)))
+                    g.FillRectangle(b, ClientRectangle);
+            }
+            Ui.Center(g, Text, Ui.FSmall, _hover ? Ui.TextStrong : Ui.TextDim, 0, 0, Width, Height);
+        }
+    }
+
 
     /// <summary>标题栏关闭按钮：× ，悬停红底。</summary>
     internal sealed class PsCloseButton : Control
