@@ -102,8 +102,8 @@ namespace BinTimer
                 "确定要清空回收站吗？\r\n\r\n当前：{0} / {1}\r\n此操作不可撤销。{2}",
                 "Empty the recycle bin now?\r\n\r\nCurrent: {0} / {1}\r\nThis cannot be undone.{2}" };
             m["msgConfirmCleanSys"] = new string[] {
-                "\r\n将以 SYSTEM 权限执行（会弹出一次管理员授权）。",
-                "\r\nWill run as SYSTEM (one UAC prompt)." };
+                "\r\n将以管理员身份执行（会弹出一次授权）。",
+                "\r\nWill run as administrator (one elevation prompt)." };
 
             m["balloonAutoTitle"] = new string[] { "已自动清理回收站", "Recycle bin cleaned automatically" };
             m["balloonManualTitle"] = new string[] { "已清理回收站", "Recycle bin cleaned" };
@@ -114,7 +114,7 @@ namespace BinTimer
             m["balloonKeepBody"] = new string[] {
                 "回收站里的 {0} 项都是最近删除的，已按保护规则保留。",
                 "{0} item(s) were deleted recently and kept by the protection rule." };
-            m["balloonSysFailTitle"] = new string[] { "以 SYSTEM 权限清理失败", "SYSTEM-mode cleaning failed" };
+            m["balloonSysFailTitle"] = new string[] { "以管理员身份清理失败", "Administrator clean failed" };
             m["balloonBlockTitle"] = new string[] { "清理被 {0} 拦截", "Cleaning blocked by {0}" };
             m["balloonBlockBody"] = new string[] {
                 "删除请求被安全软件拒绝（连新建的测试文件都删不掉）。\r\n请把 BinTimer.exe 加入 {0} 的信任区，或在它的防护设置里关闭“回收站/文件保护”。",
@@ -133,8 +133,8 @@ namespace BinTimer
             m["reasonTime"] = new string[] { "距上次清理已到时间", "time limit" };
             m["reasonManual"] = new string[] { "手动清理", "manual clean" };
             m["reasonAuto"] = new string[] { "自动清理", "auto clean" };
-            m["reasonSysTag"] = new string[] { "·SYSTEM", "·SYSTEM" };
-            m["reasonSysFail"] = new string[] { "SYSTEM 清理失败", "SYSTEM clean failed" };
+            m["reasonSysTag"] = new string[] { "·管理员", "·ADMIN" };
+            m["reasonSysFail"] = new string[] { "管理员清理失败", "Administrator clean failed" };
             m["reasonBlocked"] = new string[] { "被拦截：{0}", "Blocked by {0}" };
             m["reasonKeep"] = new string[] { "·保留{0}项", "·kept {0}" };
 
@@ -169,8 +169,8 @@ namespace BinTimer
             m["unitHours"] = new string[] { "小时", "hours" };
             m["optNotify"] = new string[] { "清理后弹出通知", "Notify after cleaning" };
             m["optStartup"] = new string[] { "开机自动启动", "Start with Windows" };
-            m["optSystem"] = new string[] { "以 SYSTEM 权限清理", "Clean as SYSTEM" };
-            m["hintUac"] = new string[] { "需 UAC", "UAC" };
+            m["optSystem"] = new string[] { "以管理员身份清理", "Clean as administrator" };
+            m["hintUac"] = new string[] { "", "" };
             m["keepLabel"] = new string[] { "保护最近", "Protect last" };
             m["keepUnit"] = new string[] { "小时内删除", "hours" };
             m["intLabel"] = new string[] { "检查间隔", "Check interval" };
@@ -179,10 +179,11 @@ namespace BinTimer
             m["btnCleaning"] = new string[] { "清理中…", "Cleaning…" };
             m["btnCancel"] = new string[] { "取消", "Cancel" };
             m["btnSave"] = new string[] { "保存", "Save" };
+            m["msgSaved"] = new string[] { "保存成功", "Saved" };
             m["rbStatus"] = new string[] { "回收站  {0} · {1}", "Recycle bin  {0} · {1}" };
             m["footNever"] = new string[] { "尚未清理", "Never cleaned" };
             m["footLast"] = new string[] { "上次清理 {0}", "Last clean {0}" };
-            m["modeSys"] = new string[] { "SYSTEM 模式", "SYSTEM mode" };
+            m["modeSys"] = new string[] { "管理员模式", "Administrator mode" };
             m["modeOn"] = new string[] { "自动清理运行中", "Auto clean running" };
             m["modeOff"] = new string[] { "自动清理已暂停", "Auto clean paused" };
             m["msgNeedRule"] = new string[] {
@@ -198,10 +199,10 @@ namespace BinTimer
             m["footKept"] = new string[] {
                 "这 {0} 项都是最近删除的，已按保护规则保留",
                 "All {0} item(s) were deleted recently and kept by the protection rule" };
-            m["footSysFail"] = new string[] { "以 SYSTEM 权限清理失败：{0}", "SYSTEM-mode clean failed: {0}" };
+            m["footSysFail"] = new string[] { "以管理员身份清理失败：{0}", "Administrator clean failed: {0}" };
             m["footBlocked"] = new string[] {
-                "清理被 {0} 拦截，请勾选上方“以 SYSTEM 权限清理”后重试",
-                "Blocked by {0}. Tick “Clean as SYSTEM” above and retry." };
+                "清理被 {0} 拦截，请勾选上方“以管理员身份清理”后重试",
+                "Blocked by {0}. Tick “Clean as administrator” above and retry." };
             m["footNoDelete"] = new string[] {
                 "没有删除任何项目，可能被占用或需要更高权限",
                 "Nothing was deleted — in use, or needs higher privileges" };

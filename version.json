@@ -1,13 +1,13 @@
 {
-    "version":  "1.5.0",
+    "version":  "1.5.1",
     "date":  "2026-12-10",
-    "size":  233472,
-    "sha256":  "8c82c5764b8b0205b895988a55e15254e8059fcce146bdb5194f00c4c6769fb9",
-    "notes":  "托盘图标单击即打开设置面板；标题栏新增最小化按钮（收进托盘，输入不丢）；新增中英双语界面，点标题栏的 EN/中 即可切换；清理记录按当前语言显示。",
+    "size":  232960,
+    "sha256":  "3581da178ebc03f6b4d7eaadc876c3bb6433746d24d97f185978710895312f8b",
+    "notes":  "设置面板微调：检查间隔标签左对齐；隐藏底部状态栏与需 UAC 提示；清理项更名为以管理员身份清理；保存后轻提示保存成功，不关窗不最小化。UI polish: aligned interval label, hidden status bar/UAC hint, renamed elevated-clean option, save toast without closing.",
     "urls":  [
-                 "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.5.0/dist/BinTimer.bin",
-                 "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.5.0/dist/BinTimer.bin",
-                 "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.5.0/dist/BinTimer.bin",
+                 "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.5.1/dist/BinTimer.bin",
+                 "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.5.1/dist/BinTimer.bin",
+                 "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.5.1/dist/BinTimer.bin",
                  "https://zaowuhub.com/bintimer/BinTimer.exe"
              ]
 }

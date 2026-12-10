@@ -6,7 +6,16 @@
 
 <p align="center">
   <b>回收站到点就清，安安静静待在托盘里。</b><br />
-  容量、数量、时间三条规则任一满足即自动清空，单文件 206 KB，空闲内存 0.2 MB，不装服务、不写注册表，只在自己查更新时联网。
+  容量、数量、时间三条规则任一满足即自动清空，单文件约 233 KB，空闲内存约 0.2 MB，不装服务、不写注册表，只在自己查更新时联网。
+</p>
+
+<p align="center">
+  <b>Auto-empty the Recycle Bin on schedule, quietly living in the system tray.</b><br />
+  Three independent rules (size / item count / age) trigger a clean; single-file, ~233 KB, ~0.2 MB idle memory, no service, no registry writes, bilingual UI.
+</p>
+
+<p align="center">
+  语言 / Language：<b>中文</b> · <a href="#english-overview">English</a>
 </p>
 
 <p align="center">
@@ -54,6 +63,33 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 </tr>
 </table>
 
+## English Overview <a id="english-overview"></a>
+
+**BinTimer** is a lightweight Windows tray utility that automatically empties the Recycle Bin once one of three rules is met: total size, item count, or age since the last clean. It stays out of the way — one executable, no installer, no Windows service, no registry writes.
+
+### Features
+
+- **Three independent rules** — size ≥ X MB, items ≥ Y, age ≥ Z hours; any one triggers a clean.
+- **Tiny footprint** — compares folder timestamps before counting; the working set is released after each pass.
+- **Undo protection** — items deleted within the last N hours are skipped after reading their real `$I` metadata.
+- **Traceable** — clean history plus a last-clean list (name, size, original path); `--dry-run` lists without deleting.
+- **Clear failure reports** — distinguishes permission denied / in use / blocked by security software (360, Huorong, Tencent PC Manager, Defender).
+- **Optional elevated clean** — if a security tool blocks normal-process deletion, an elevated one-shot scheduled task performs the removal.
+- **Green & portable** — config and logs live in `%APPDATA%\BinTimer`; delete the exe to uninstall.
+- **Built-in update check** — multi-mirror download, SHA256 verification, self-replace and restart.
+- **Bilingual UI** — toggle `EN / 中` from the title bar; the choice is remembered.
+- **Single instance** — launching again simply exits; no duplicate tray icon.
+
+### Quick start
+
+1. Download `BinTimer_v1.5.1.0.zip` from [Releases](../../releases/latest), unzip anywhere.
+2. Double-click `BinTimer.exe`; the cyan trash icon appears in the tray.
+3. **Single-click** the tray icon (or right-click → **Settings**) to open the panel, adjust the rules, then **Save**.
+
+Requirements: Windows 10 / 11 (8.1 works; Win7 needs .NET Framework 4.x). No SDK, no installer, no registry writes.
+
+> Detailed troubleshooting is in [使用说明.md](docs/使用说明.md) (Chinese).
+
 ## 它能做什么
 
 | 能力 | 说明 |
@@ -63,7 +99,7 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 | 防误删 | 「保护最近 N 小时内删除的文件」，清理前逐条读真实删除时间，落在保护期的整条跳过 |
 | 可追溯 | 清理记录 + 上次清理清单（文件名、大小、原路径），另有 `--dry-run` 只列不删 |
 | 失败会说清楚 | 区分「权限被拒 / 被占用 / 被安全软件拦截」，识别 360、火绒、腾讯管家、Defender 并给出对策 |
-| 可选 SYSTEM 通道 | 被安全软件拦截普通进程删除时，用一次性 SYSTEM 计划任务完成删除 |
+| 可选管理员身份通道 | 被安全软件拦截普通进程删除时，由提权进程注册一次性 SYSTEM 计划任务完成删除 |
 | 真正绿色 | 不写程序目录、不装服务，配置与日志放在 `%APPDATA%\BinTimer` |
 | 在线更新 | 右键托盘「检查更新」即可升级：多镜像下载 + SHA256 校验 + 自动替换重启，不用再去下载压缩包 |
 | 托盘单击即开 | 点一下托盘图标就弹出设置面板，再点一下变回前台；面板上有最小化按钮，收起来后输入不丢 |
@@ -72,7 +108,7 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 
 ## 三步开始
 
-1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.5.0.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.5.0/BinTimer_v1.5.0.0.zip)）
+1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.5.1.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.5.1/BinTimer_v1.5.1.0.zip)）
 2. 双击 `BinTimer.exe`，托盘出现青色垃圾桶图标即已运行
 3. **单击**托盘图标（或右键 → **设置…**）打开设置面板 → 调整规则 → **保存**
 
@@ -110,7 +146,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 Enabled=1          ; 自动清理总开关
 Interval=60        ; 巡检间隔（秒）
 Notify=1           ; 清理后气泡提示
-SystemMode=0       ; 1 = 以 SYSTEM 权限清理（每次弹 UAC）
+SystemMode=0       ; 1 = 以管理员身份清理（每次弹一次授权）
 Auto_Update=1      ; 1 = 启动后每天静默检查一次新版本（0 = 完全不联网）
 Language=zh        ; 界面语言：zh = 中文，en = English（也可用标题栏的 EN/中 按钮切换）
 
@@ -257,6 +293,7 @@ BinTimer/
 
 ## 更新日志
 
+- **v1.5.1** — 设置面板微调：检查间隔标签与上方文字左对齐；隐藏「需 UAC」小字与底部状态栏；「以 SYSTEM 权限清理」更名为「以管理员身份清理」；保存后底部轻提示「保存成功」，不再关闭/最小化窗口
 - **v1.5.0** — 交互与语言：托盘图标单击即打开面板；标题栏新增最小化按钮（收进托盘、输入不丢）；新增中英双语界面（标题栏 `EN / 中` 一键切换，清理记录按当前语言重绘，旧记录自动识别）
 - **v1.4.0** — 在线更新：多镜像清单、SHA256 校验、`.cmd` 自替换重启；新增 `--update-check` / `--update-apply`
 - **v1.3.0** — 首个开源版本：三条规则、保护期、清理清单、`--dry-run`、SYSTEM 通道、自绘界面

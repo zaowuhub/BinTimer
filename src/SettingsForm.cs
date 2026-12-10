@@ -46,15 +46,15 @@ namespace BinTimer
 
         private readonly Label _lblInt;
         private readonly Label _unitSec;
-        private readonly Label _hintSys;
         private readonly PsLink _lnkHistory;
         private readonly Label _lblNow;
-        private readonly Label _lblFooter;
+        private readonly Label _lblToast;
         private readonly PsBtn _btnClean;
         private readonly PsBtn _btnCancel;
         private readonly PsBtn _btnSave;
 
         private readonly ToolTip _tip = new ToolTip();
+        private readonly System.Windows.Forms.Timer _toastTimer = new System.Windows.Forms.Timer();
 
         private bool _cleaning;
         private long _sizeBefore;
@@ -112,15 +112,6 @@ namespace BinTimer
             _cbSystem = MakeCheck(ColText, 219, 190);
             _cbSystem.CheckedChanged += delegate { ShowInfo(); };
 
-            _hintSys = new Label();
-            _hintSys.Font = Ui.FSmall;
-            _hintSys.ForeColor = Ui.TextOff;
-            _hintSys.BackColor = Color.Transparent;
-            _hintSys.AutoSize = false;
-            _hintSys.TextAlign = ContentAlignment.MiddleRight;
-            _hintSys.SetBounds(214, 220, 60, 20);
-            Content.Controls.Add(_hintSys);
-
             // 防误删：最近删除的文件先留着（同样走数字列 + 单位列）
             _cbKeep = MakeCheck(ColText, 241, 118);
             _numKeep = MakeNum(240, 1m, 720m, 1m, 0, 2m);
@@ -132,7 +123,7 @@ namespace BinTimer
             _lblInt.BackColor = Color.Transparent;
             _lblInt.AutoSize = false;
             _lblInt.TextAlign = ContentAlignment.MiddleLeft;
-            _lblInt.SetBounds(32, 264, 100, 20);
+            _lblInt.SetBounds(29, 264, 100, 20);
             Content.Controls.Add(_lblInt);
 
             _numInterval = MakeNum(263, 5m, 3600m, 5m, 0, 60m);
@@ -140,15 +131,19 @@ namespace BinTimer
 
             _tip.AutoPopDelay = 12000;
 
-            // ---------- 底部 ----------
-            _lblFooter = new Label();
-            _lblFooter.Font = Ui.FSmall;
-            _lblFooter.ForeColor = Ui.TextDim;
-            _lblFooter.BackColor = Color.Transparent;
-            _lblFooter.AutoSize = false;
-            _lblFooter.TextAlign = ContentAlignment.MiddleLeft;
-            _lblFooter.SetBounds(12, 292, 262, 18);
-            Content.Controls.Add(_lblFooter);
+            // ---------- 轻提示（保存结果 / 清理反馈，2.5 秒后自动消失） ----------
+            _lblToast = new Label();
+            _lblToast.Font = Ui.FSmall;
+            _lblToast.ForeColor = Ui.TextDim;
+            _lblToast.BackColor = Color.Transparent;
+            _lblToast.AutoSize = false;
+            _lblToast.TextAlign = ContentAlignment.MiddleLeft;
+            _lblToast.Visible = false;
+            _lblToast.SetBounds(12, 292, 262, 18);
+            Content.Controls.Add(_lblToast);
+
+            _toastTimer.Interval = 2500;
+            _toastTimer.Tick += delegate { _toastTimer.Stop(); _lblToast.Visible = false; };
 
             _btnClean = new PsBtn();
             _btnClean.SetBounds(12, 318, 84, 26);
@@ -246,7 +241,6 @@ namespace BinTimer
             _cbNotify.Text = Lang.T("optNotify");
             _cbStartup.Text = Lang.T("optStartup");
             _cbSystem.Text = Lang.T("optSystem");
-            _hintSys.Text = Lang.T("hintUac");
 
             _cbKeep.Text = Lang.T("keepLabel");
             _unitKeep.Text = Lang.T("keepUnit");
@@ -258,8 +252,8 @@ namespace BinTimer
             _btnSave.Text = Lang.T("btnSave");
 
             _tip.SetToolTip(_cbSystem, Lang.IsEn
-                ? "Clean with SYSTEM privileges: an elevated child process registers a one-shot SYSTEM scheduled task to do the deleting.\r\nUse this when a security tool blocks a normal process from emptying the recycle bin.\r\nEach clean then asks for one UAC confirmation."
-                : "以 SYSTEM 权限执行清理：由管理员子进程注册一次性 SYSTEM 计划任务来完成删除。\r\n用于安全软件（360 等）拦截普通进程删除回收站的情况。\r\n开启后每次清理都会弹出一次管理员授权（UAC）。");
+                ? "Elevated cleaning: an elevated child process registers a one-shot SYSTEM scheduled task to do the deleting.\r\nUse this when a security tool blocks a normal process from emptying the recycle bin.\r\nEach clean then asks for one elevation prompt."
+                : "以管理员身份执行清理：由提权子进程注册一次性 SYSTEM 计划任务来完成删除。\r\n用于安全软件（360 等）拦截普通进程删除回收站的情况。\r\n开启后每次清理都会弹出一次管理员授权。");
             _tip.SetToolTip(_cbKeep, Lang.IsEn
                 ? "Protect recently deleted files: items deleted within this window are skipped, so an accidental delete can still be undone.\r\n0 or unchecked means no protection (everything goes)."
                 : "保护最近删除的文件：这段时间内删除的条目会被跳过，避免刚误删就再也找不回来。\r\n设为 0 或取消勾选即为不保护（一次全清）。");
@@ -322,22 +316,16 @@ namespace BinTimer
             long size, count;
             RecycleBin.Query(out size, out count);
             _lblNow.Text = Lang.F("rbStatus", RecycleBin.FormatSize(size), RecycleBin.FormatCount(count));
-
-            if (_cleaning) return;
-
-            string last = _cfg.LastClean == DateTime.MinValue
-                ? Lang.T("footNever")
-                : Lang.F("footLast", _cfg.LastClean.ToString("MM-dd HH:mm", CultureInfo.CurrentCulture));
-            string mode = _cbSystem.Checked
-                ? Lang.T("modeSys")
-                : (_cfg.Enabled ? Lang.T("modeOn") : Lang.T("modeOff"));
-            SetFooter(last + "  ·  " + mode, false);
         }
 
-        private void SetFooter(string text, bool warn)
+        /// <summary>轻提示：底部一行文字，2.5 秒后自动消失（不打断操作、不关窗口）。</summary>
+        private void ShowToast(string text, bool warn)
         {
-            _lblFooter.Text = text;
-            _lblFooter.ForeColor = warn ? Ui.Warn : Ui.TextDim;
+            _lblToast.Text = text;
+            _lblToast.ForeColor = warn ? Ui.Warn : Ui.TextDim;
+            _lblToast.Visible = text.Length > 0;
+            _toastTimer.Stop();
+            _toastTimer.Start();
         }
 
         // ---------------- 交互 ----------------
@@ -389,7 +377,8 @@ namespace BinTimer
             _cfg.Save();
             Saved = true;
             if (Modal) DialogResult = DialogResult.OK;
-            Close();
+            // 保存后不关窗、不最小化，只在底部出一条轻提示
+            ShowToast(Lang.T("msgSaved"), false);
         }
 
         private void BtnClean_Click(object sender, EventArgs e)
@@ -402,7 +391,7 @@ namespace BinTimer
 
             if (count <= 0)
             {
-                SetFooter(Lang.T("footEmpty"), false);
+                ShowToast(Lang.T("footEmpty"), false);
                 return;
             }
 
@@ -418,7 +407,7 @@ namespace BinTimer
             _btnClean.Enabled = false;
             _btnSave.Enabled = false;
             _btnClean.Text = Lang.T("btnCleaning");
-            SetFooter(Lang.T("footCleaning"), true);
+            ShowToast(Lang.T("footCleaning"), true);
 
             bool sysMode = _cbSystem.Checked;
             double keep = _cbKeep.Checked ? (double)_numKeep.Value : 0;
@@ -471,7 +460,7 @@ namespace BinTimer
 
             if (res == null)
             {
-                SetFooter(Lang.F("footErr", err ?? Lang.T("unknown")), true);
+                ShowToast(Lang.F("footErr", err ?? Lang.T("unknown")), true);
                 return;
             }
 
@@ -487,27 +476,27 @@ namespace BinTimer
                 _cfg.LastClean = DateTime.Now;
                 _cfg.Save();
                 History.Add(freed, removed, true, History.CodeManual, null, kept, res.SystemMode, afterCount);
-                SetFooter(Lang.F("footCleaned", RecycleBin.FormatSize(freed), RecycleBin.FormatCount(removed)) +
+                ShowToast(Lang.F("footCleaned", RecycleBin.FormatSize(freed), RecycleBin.FormatCount(removed)) +
                           tail + (afterCount > 0 ? Lang.F("footLeftTail", RecycleBin.FormatCount(afterCount)) : ""), false);
             }
             else if (kept > 0)
             {
-                SetFooter(Lang.F("footKept", kept) + tail, false);
+                ShowToast(Lang.F("footKept", kept) + tail, false);
             }
             else if (res.SystemMode)
             {
                 History.Add(0, 0, true, History.CodeSysFail, null, 0, true, afterCount);
-                SetFooter(Lang.F("footSysFail", res.FirstError ?? Lang.T("unknown")), true);
+                ShowToast(Lang.F("footSysFail", res.FirstError ?? Lang.T("unknown")), true);
             }
             else if (res.Blocked)
             {
                 string who = string.IsNullOrEmpty(res.Blocker) ? Lang.T("security") : res.Blocker;
                 History.Add(0, 0, true, History.CodeBlocked, res.Blocker ?? "", 0, res.SystemMode, afterCount);
-                SetFooter(Lang.F("footBlocked", who), true);
+                ShowToast(Lang.F("footBlocked", who), true);
             }
             else
             {
-                SetFooter(Lang.T("footNoDelete"), true);
+                ShowToast(Lang.T("footNoDelete"), true);
             }
 
             RecycleBin.TrimWorkingSet();
