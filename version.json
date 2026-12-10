@@ -2,12 +2,12 @@
     "version":  "1.4.0",
     "date":  "2026-12-10",
     "size":  211456,
-    "sha256":  "9c109ca264ea4f15ceaecd64d5378f1006cbe8fbd3e02c3fc49a4c45cc3f1bca",
+    "sha256":  "f7aecf247fe70feac33965bf25a8338559e54980e610368302ae91dc40a487cd",
     "notes":  "新增在线更新：右键托盘 → 检查更新，一键下载并自动替换，不用再重新下载压缩包。\n- 启动后每天静默检查一次新版本（config.ini 里可关）\n- 三个下载镜像轮流试（官网 / jsDelivr / GitHub）\n- 更新包做 SHA256 校验，校验不过不替换\n- 新增命令行 --update-check / --update-apply",
     "urls":  [
-                 "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.4.0/dist/BinTimer.exe",
-                 "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.4.0/dist/BinTimer.exe",
-                 "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.4.0/dist/BinTimer.exe",
+                 "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.4.0/dist/BinTimer.bin",
+                 "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.4.0/dist/BinTimer.bin",
+                 "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.4.0/dist/BinTimer.bin",
                  "https://zaowuhub.com/bintimer/BinTimer.exe"
              ]
 }

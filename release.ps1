@@ -37,6 +37,8 @@ $portable = Join-Path $dist "BinTimer"
 New-Item -ItemType Directory -Path $dist, $portable -Force | Out-Null
 
 Copy-Item $exe (Join-Path $dist "BinTimer.exe") -Force
+# jsDelivr 拒绝分发 .exe，同一份文件再放一个 .bin 作为更新镜像
+Copy-Item $exe (Join-Path $dist "BinTimer.bin") -Force
 Copy-Item $exe (Join-Path $portable "BinTimer.exe") -Force
 Copy-Item $cfg (Join-Path $portable "BinTimer.exe.config") -Force
 foreach ($f in @("LOGO.png", "界面预览.png", "清理记录预览.png", "使用说明.md")) {
@@ -60,9 +62,9 @@ $manifest = [ordered]@{
     sha256  = $sha
     notes   = $Notes
     urls    = @(
-        ("https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@" + $tag + "/dist/BinTimer.exe"),
-        ("https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@" + $tag + "/dist/BinTimer.exe"),
-        ("https://raw.githubusercontent.com/zaowuhub/BinTimer/" + $tag + "/dist/BinTimer.exe"),
+        ("https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@" + $tag + "/dist/BinTimer.bin"),
+        ("https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@" + $tag + "/dist/BinTimer.bin"),
+        ("https://raw.githubusercontent.com/zaowuhub/BinTimer/" + $tag + "/dist/BinTimer.bin"),
         "https://zaowuhub.com/bintimer/BinTimer.exe"
     )
 }
