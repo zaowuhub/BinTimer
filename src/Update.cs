@@ -40,9 +40,9 @@ namespace BinTimer
         /// </summary>
         private static readonly string[] ManifestUrls = new string[] {
             "https://zaowuhub.com/bintimer/version.json",
+            "https://raw.githubusercontent.com/zaowuhub/BinTimer/main/version.json",
             "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json",
-            "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json",
-            "https://raw.githubusercontent.com/zaowuhub/BinTimer/main/version.json"
+            "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json"
         };
 
         static Updater()
