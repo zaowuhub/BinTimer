@@ -25,7 +25,8 @@
 
 ### 方式一：直接用（推荐）
 
-1. 到 [Releases](../../releases) 下载最新 `BinTimer_vX.Y.Z.zip`，解压到任意目录
+1. 到 [Releases](../../releases/latest) 下载最新 `BinTimer_vX.Y.Z.zip`，解压到任意目录
+   当前版本直链：[BinTimer_v1.3.0.0.zip](https://github.com/zaowuhub/BinTimer/releases/download/v1.3.0/BinTimer_v1.3.0.0.zip)
 2. 双击 `BinTimer.exe`，托盘出现青色垃圾桶图标即已运行
 3. 右键托盘图标 → **设置…** → 调整规则 → **保存**
 
