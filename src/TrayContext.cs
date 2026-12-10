@@ -18,11 +18,14 @@ namespace BinTimer
         private readonly NotifyIcon _tray;
         private readonly ContextMenuStrip _menu;
         private readonly System.Windows.Forms.Timer _timer;
+        private readonly System.Windows.Forms.Timer _updateTimer;
+        private bool _busyUpdate;
 
         private readonly ToolStripMenuItem _miStatus;
         private readonly ToolStripMenuItem _miClean;
         private readonly ToolStripMenuItem _miAuto;
         private readonly ToolStripMenuItem _miStartup;
+        private readonly ToolStripMenuItem _miUpdate;
 
         private readonly Icon _iconNormal;
         private readonly Icon _iconAlert;
@@ -103,6 +106,9 @@ namespace BinTimer
                 catch { }
             };
 
+            _miUpdate = new ToolStripMenuItem("检查更新…");
+            _miUpdate.Click += delegate { BeginCheckUpdate(true); };
+
             ToolStripMenuItem miExit = new ToolStripMenuItem("退出");
             miExit.Click += delegate { ExitApp(); };
 
@@ -119,7 +125,7 @@ namespace BinTimer
             ToolStripItem[] items = new ToolStripItem[] {
                 _miStatus, null, _miClean, miSettings, miHistory, null,
                 miPreview, miPlan, miOpenBin, null,
-                _miAuto, _miStartup, miConfig, null, miExit
+                _miAuto, _miStartup, miConfig, null, _miUpdate, miExit
             };
             foreach (ToolStripItem it in items)
             {
@@ -144,6 +150,22 @@ namespace BinTimer
             _timer.Interval = _cfg.CheckIntervalSec * 1000;
             _timer.Tick += delegate { OnTick(); };
             _timer.Start();
+
+            EnsureUiContext();
+
+            // 启动 20 秒后静默查一次新版本（每天最多一次，可在 config.ini 里关掉）
+            _updateTimer = new System.Windows.Forms.Timer();
+            _updateTimer.Interval = 20000;
+            _updateTimer.Tick += delegate
+            {
+                _updateTimer.Stop();
+                _updateTimer.Dispose();
+                if (_cfg.AutoUpdate && (DateTime.Now - _cfg.LastUpdateCheck).TotalHours >= 24)
+                {
+                    BeginCheckUpdate(false);
+                }
+            };
+            _updateTimer.Start();
 
             UpdateMenuState();
 
@@ -528,6 +550,146 @@ namespace BinTimer
             UpdateMenuState();
             RequestQuery(null, true);
             RecycleBin.TrimWorkingSet();
+        }
+
+        private void Post(Action action)
+        {
+            EnsureUiContext();
+            try { _ui.Post(delegate { action(); }, null); }
+            catch { try { action(); } catch { } }
+        }
+
+        /// <summary>检查更新。manual=false 时（开机静默检查）不弹窗，只用气泡提示。</summary>
+        private void BeginCheckUpdate(bool manual)
+        {
+            if (_busyUpdate)
+            {
+                if (manual)
+                {
+                    MessageBox.Show("正在处理上一次的更新请求，请稍候。", "BinTimer",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                return;
+            }
+
+            _busyUpdate = true;
+            if (manual)
+            {
+                _miUpdate.Text = "正在检查更新…";
+                _miUpdate.Enabled = false;
+            }
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string err;
+                UpdateInfo info = null;
+                try { info = Updater.Check(out err); }
+                catch (Exception ex) { err = ex.Message; }
+
+                if (info != null || err != null)
+                {
+                    _cfg.LastUpdateCheck = DateTime.Now;
+                    _cfg.Save();
+                }
+                if (err == null && info == null && manual)
+                {
+                    _cfg.LastUpdateCheck = DateTime.Now;
+                    _cfg.Save();
+                }
+
+                Post(delegate { OnUpdateChecked(info, err, manual); });
+            });
+        }
+
+        private void OnUpdateChecked(UpdateInfo info, string err, bool manual)
+        {
+            _busyUpdate = false;
+            _miUpdate.Enabled = true;
+            _miUpdate.Text = "检查更新…";
+
+            if (info == null)
+            {
+                if (manual)
+                {
+                    MessageBox.Show(
+                        err != null ? err : ("已经是最新版本（v" + Updater.CurrentText + "）。"),
+                        "BinTimer", MessageBoxButtons.OK,
+                        err != null ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+                }
+                return;
+            }
+
+            _miUpdate.Text = "发现新版本 v" + Updater.Short(info.Version) + "，点击更新";
+
+            if (!manual)
+            {
+                _tray.ShowBalloonTip(7000, "BinTimer 有新版本 v" + Updater.Short(info.Version),
+                    "右键托盘图标 → 检查更新，可以一键升级（约 " + RecycleBin.FormatSize(info.Size) + "）。",
+                    ToolTipIcon.Info);
+                return;
+            }
+
+            string body = "当前版本：v" + Updater.CurrentText + "\r\n" +
+                          "最新版本：v" + Updater.Short(info.Version) +
+                          (info.Size > 0 ? "\r\n文件大小：" + RecycleBin.FormatSize(info.Size) : "") +
+                          (info.Notes.Length > 0 ? "\r\n\r\n更新内容：\r\n" + info.Notes : "") +
+                          "\r\n\r\n现在就下载并更新？（完成后程序会自动重启）";
+
+            if (MessageBox.Show(body, "发现新版本", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+            {
+                StartDownload(info);
+            }
+        }
+
+        private void StartDownload(UpdateInfo info)
+        {
+            _busyUpdate = true;
+            _miUpdate.Text = "正在下载 v" + Updater.Short(info.Version) + "…";
+            _miUpdate.Enabled = false;
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string file, err;
+                bool ok = false;
+                try { ok = Updater.Download(info, out file, out err); }
+                catch (Exception ex) { file = null; err = ex.Message; }
+
+                Post(delegate
+                {
+                    _busyUpdate = false;
+                    _miUpdate.Enabled = true;
+
+                    if (!ok)
+                    {
+                        _miUpdate.Text = "检查更新…";
+                        MessageBox.Show(err, "更新失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    _miUpdate.Text = "重启完成更新…";
+                    DialogResult r = MessageBox.Show(
+                        "v" + Updater.Short(info.Version) + " 已下载并通过 SHA256 校验。\r\n\r\n" +
+                        "点“确定”后会立即退出并替换程序文件，约 3 秒后自动重新启动。",
+                        "更新就绪", MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
+
+                    if (r != DialogResult.OK)
+                    {
+                        _miUpdate.Text = "检查更新…";
+                        return;
+                    }
+
+                    string aerr;
+                    if (Updater.Apply(file, out aerr))
+                    {
+                        ExitApp();
+                    }
+                    else
+                    {
+                        _miUpdate.Text = "检查更新…";
+                        MessageBox.Show(aerr, "更新失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                });
+            });
         }
 
         private void ExitApp()

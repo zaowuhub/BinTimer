@@ -2,7 +2,10 @@
 /BinTimer.exe
 /BinTimer.exe.config
 /build/
-/dist/
+
+# dist：只留单文件 exe 给 jsDelivr 做更新镜像，压缩包只在 Releases 里发
+/dist/*
+!/dist/BinTimer.exe
 
 # 调试与临时文件
 *.pdb

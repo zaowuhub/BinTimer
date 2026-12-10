@@ -37,6 +37,20 @@ namespace BinTimer
                     RunDryRun(keep);
                     return;
                 }
+
+                // 只查更新、不弹窗：结果写到配置目录的 update-check.txt（脚本/自测用）
+                if (string.Equals(args[0], "--update-check", StringComparison.OrdinalIgnoreCase))
+                {
+                    Environment.ExitCode = RunUpdateCheck();
+                    return;
+                }
+
+                // 静默更新：查到新版就下载、校验、替换、重启，全程无界面（可用于计划任务自动升级）
+                if (string.Equals(args[0], "--update-apply", StringComparison.OrdinalIgnoreCase))
+                {
+                    Environment.ExitCode = RunUpdateApply();
+                    return;
+                }
             }
 
             bool createdNew;
@@ -67,8 +81,115 @@ namespace BinTimer
             return Config.Load().EffectiveKeepHours;
         }
 
-        private static void RunDryRun(double keepHours)
+        /// <summary>命令行自检：把检查结果落盘，不发任何弹窗。0=已最新/有新版，1=检查失败。</summary>
+        private static int RunUpdateCheck()
         {
+            string err = null;
+            UpdateProbe probe = null;
+            try
+            {
+                probe = Updater.Probe(out err);
+            }
+            catch (Exception ex)
+            {
+                err = ex.Message;
+            }
+
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            sb.AppendLine("BinTimer 当前版本: " + Updater.CurrentText);
+            sb.AppendLine("时间: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            if (probe != null)
+            {
+                sb.AppendLine("最新版本: " + Updater.Short(probe.Info.Version));
+                sb.AppendLine("大小: " + probe.Info.Size + " 字节");
+                sb.AppendLine("SHA256: " + probe.Info.Sha256);
+                sb.AppendLine("下载源: " + string.Join(" | ", probe.Info.Urls));
+                sb.AppendLine("清单源: " + probe.ManifestUrl);
+                sb.AppendLine("结论: " + (probe.HasUpdate ? "有新版本" : "已是最新"));
+            }
+            else
+            {
+                sb.AppendLine("结论: 检查失败");
+                sb.AppendLine(err);
+            }
+
+            string text = sb.ToString();
+            try
+            {
+                File.WriteAllText(Path.Combine(Config.ConfigDir, "update-check.txt"), text, new System.Text.UTF8Encoding(true));
+            }
+            catch
+            {
+            }
+            try { Console.WriteLine(text); }
+            catch
+            {
+            }
+            return probe != null ? 0 : 1;
+        }
+
+        /// <summary>静默更新：下载 → 校验 → 替换 → 重启。0=成功或已最新，1=失败。</summary>
+        private static int RunUpdateApply()
+        {
+            System.Text.StringBuilder log = new System.Text.StringBuilder();
+            log.AppendLine("BinTimer 静默更新 " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            log.AppendLine("当前版本: " + Updater.CurrentText);
+
+            string err = null;
+            UpdateProbe probe = null;
+            try { probe = Updater.Probe(out err); }
+            catch (Exception ex) { err = ex.Message; }
+
+            int code;
+            if (probe == null)
+            {
+                log.AppendLine("检查失败: " + err);
+                code = 1;
+            }
+            else if (!probe.HasUpdate)
+            {
+                log.AppendLine("已是最新版本（远端 " + Updater.Short(probe.Info.Version) + "）。");
+                code = 0;
+            }
+            else
+            {
+                log.AppendLine("发现新版本: " + Updater.Short(probe.Info.Version));
+                string file = null;
+                bool ok = false;
+                try { ok = Updater.Download(probe.Info, out file, out err); }
+                catch (Exception ex) { err = ex.Message; }
+
+                if (!ok)
+                {
+                    log.AppendLine("下载失败: " + err);
+                    code = 1;
+                }
+                else
+                {
+                    log.AppendLine("下载完成: " + file);
+                    string aerr;
+                    bool applied = Updater.Apply(file, out aerr);
+                    log.AppendLine(applied ? "已启动替换脚本，准备重启。" : "替换失败: " + aerr);
+                    code = applied ? 0 : 1;
+                }
+            }
+
+            try
+            {
+                File.AppendAllText(Path.Combine(Config.ConfigDir, "update-apply.log"),
+                    log.ToString() + Environment.NewLine, new System.Text.UTF8Encoding(true));
+            }
+            catch
+            {
+            }
+            try { Console.WriteLine(log.ToString()); }
+            catch
+            {
+            }
+            return code;
+        }
+
+        private static void RunDryRun(double keepHours)        {
             try
             {
                 string text = RecycleBin.Preview(keepHours);

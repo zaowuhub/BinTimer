@@ -6,13 +6,13 @@
 
 <p align="center">
   <b>回收站到点就清，安安静静待在托盘里。</b><br />
-  容量、数量、时间三条规则任一满足即自动清空，单文件 190 KB，空闲内存 0.2 MB，不联网、不装服务、不写注册表。
+  容量、数量、时间三条规则任一满足即自动清空，单文件 206 KB，空闲内存 0.2 MB，不装服务、不写注册表，只在自己查更新时联网。
 </p>
 
 <p align="center">
   <a href="../../releases/latest"><img src="assets/badge-release.svg" alt="最新版本" /></a>
   <img src="assets/badge-windows.svg" alt="Windows 10 / 11" />
-  <img src="assets/badge-size.svg" alt="190 KB 免安装" />
+  <img src="assets/badge-size.svg" alt="206 KB 免安装" />
   <img src="assets/badge-dotnet.svg" alt=".NET Framework 4.x" />
   <a href="LICENSE"><img src="assets/badge-license.svg" alt="MIT License" /></a>
 </p>
@@ -65,13 +65,16 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 | 失败会说清楚 | 区分「权限被拒 / 被占用 / 被安全软件拦截」，识别 360、火绒、腾讯管家、Defender 并给出对策 |
 | 可选 SYSTEM 通道 | 被安全软件拦截普通进程删除时，用一次性 SYSTEM 计划任务完成删除 |
 | 真正绿色 | 不写程序目录、不装服务，配置与日志放在 `%APPDATA%\BinTimer` |
+| 在线更新 | 右键托盘「检查更新」即可升级：多镜像下载 + SHA256 校验 + 自动替换重启，不用再去下载压缩包 |
 | 单实例 | 重复启动直接退出，不会出现两个托盘图标 |
 
 ## 三步开始
 
-1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.3.0.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.3.0/BinTimer_v1.3.0.0.zip)）
+1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.4.0.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.4.0/BinTimer_v1.4.0.0.zip)）
 2. 双击 `BinTimer.exe`，托盘出现青色垃圾桶图标即已运行
 3. 右键托盘图标 → **设置…** → 调整规则 → **保存**
+
+以后有新版本时，右键托盘图标 → **检查更新…** 就能一键升级，不需要再手动下载。
 
 系统要求：Windows 10 / 11（Win8.1 亦可；Win7 需先安装 .NET Framework 4.x）。**不需要 .NET SDK、不需要安装程序、不写注册表。**
 
@@ -93,6 +96,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 | `--dry-run [小时]` | 试运行：只列出会被清理的条目，不删除任何文件 |
 | `--sysclean [小时]` | 管理员中间层：注册并运行一次 SYSTEM 计划任务 |
 | `--sysclean-worker [小时]` | SYSTEM 侧实际执行删除（由计划任务调用，不建议手动运行） |
+| `--update-check` | 只查新版本、不弹任何窗口，结果写到 `%APPDATA%\BinTimer\update-check.txt` |
+| `--update-apply` | 静默更新：查到新版就下载 → 校验 → 替换 → 重启，适合放进计划任务批量升级 |
 
 ## 配置说明
 
@@ -104,6 +109,7 @@ Enabled=1          ; 自动清理总开关
 Interval=60        ; 巡检间隔（秒）
 Notify=1           ; 清理后气泡提示
 SystemMode=0       ; 1 = 以 SYSTEM 权限清理（每次弹 UAC）
+Auto_Update=1      ; 1 = 启动后每天静默检查一次新版本（0 = 完全不联网）
 
 [Rules]
 Rule_Size=1        ; 容量规则开关
@@ -119,7 +125,46 @@ Keep_Hours=2       ; 保护时长（小时）
 
 [State]
 Last_Clean=...     ; 上次清理时间（程序自动写入）
+Last_Update_Check=... ; 上次检查更新的时间（程序自动写入）
 ```
+
+## 在线更新是怎么做的
+
+没有服务器、没有安装器，靠两样东西：仓库里的一份 `version.json`，和一个会写字的小 `.cmd`。
+
+<details>
+<summary>展开：检查 → 下载 → 校验 → 自替换的完整流程</summary>
+
+1. **查清单**：按顺序请求四个地址，第一个通的就是本次清单来源
+   - `https://zaowuhub.com/bintimer/version.json`（官网，国内最快）
+   - `https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json`（jsDelivr）
+   - `https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json`（jsDelivr 备用节点）
+   - `https://raw.githubusercontent.com/zaowuhub/BinTimer/main/version.json`（GitHub 源站）
+2. **比版本**：清单里的 `version` 比 `AssemblyVersion` 大才算有新版本，否则一次网络请求就结束
+3. **下载**：清单 `urls` 里同样是一个个试，任何一个成功即停止
+4. **校验**：算下载文件的 SHA256，和清单里的 `sha256` 比对，不一致直接丢弃（防劫持、防下了一半）
+5. **自替换**：把新 exe 写到 `%TEMP%`，生成一段 `.cmd`：等 4 秒 → `move /y` 覆盖旧 exe（失败最多重试 10 次）→ 重新启动 → 自删。单文件程序没有安装器，这是最稳的「自己换自己」
+6. **失败不打扰**：网络不通、地址 404、校验失败，都只留一条日志，不改任何文件
+
+`version.json` 长这样（由 `release.ps1` 自动生成，不用手写）：
+
+```json
+{
+  "version": "1.4.0",
+  "date": "2026-12-10",
+  "size": 211456,
+  "sha256": "b7c8f409…",
+  "notes": "本次更新说明，会显示在弹窗里",
+  "urls": [
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.4.0/dist/BinTimer.exe",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.4.0/dist/BinTimer.exe"
+  ]
+}
+```
+
+不想让它联网？`config.ini` 里 `Auto_Update=0`，或直接把 `BinTimer.exe` 放进防火墙黑名单——检查更新永远静默进行，失败无提示，不影响清理功能。
+
+</details>
 
 ## 为什么需要 SYSTEM 权限通道
 
@@ -194,6 +239,7 @@ BinTimer/
 
 ## 更新日志
 
+- **v1.4.0** — 在线更新：多镜像清单、SHA256 校验、`.cmd` 自替换重启；新增 `--update-check` / `--update-apply`
 - **v1.3.0** — 首个开源版本：三条规则、保护期、清理清单、`--dry-run`、SYSTEM 通道、自绘界面
 
 ## 关于作者

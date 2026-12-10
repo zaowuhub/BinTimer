@@ -1,0 +1,86 @@
+﻿# BinTimer 发版脚本
+# 用法：
+#   powershell -ExecutionPolicy Bypass -File release.ps1 -Version 1.4.0 -Notes "本次更新：..."
+# 做四件事：改版本号 → 编译 → 生成 dist 与 zip → 重写 version.json（含 SHA256）
+param(
+    [Parameter(Mandatory = $true)][string]$Version,   # 形如 1.4.0
+    [string]$Notes = ""                                # 更新说明，显示在"发现新版本"弹窗里
+)
+
+$ErrorActionPreference = "Stop"
+
+$root = $PSScriptRoot
+if (-not $Version.Trim()) { throw "需要 -Version 参数，例如 1.4.0" }
+if ($Version -notmatch '^\d+\.\d+(\.\d+)?$') { throw "版本号格式应为 1.4 或 1.4.0" }
+$parts = $Version.Split('.')
+while ($parts.Count -lt 3) { $parts += "0" }
+$ver4 = ($parts -join '.') + ".0"
+
+# 1. 版本号写进 AssemblyInfo
+$aiPath = Join-Path $root "src\AssemblyInfo.cs"
+$ai = [IO.File]::ReadAllText($aiPath, [Text.Encoding]::UTF8)
+$ai = [Text.RegularExpressions.Regex]::Replace($ai, 'AssemblyVersion\("[^"]+"\)', 'AssemblyVersion("' + $ver4 + '")')
+$ai = [Text.RegularExpressions.Regex]::Replace($ai, 'AssemblyFileVersion\("[^"]+"\)', 'AssemblyFileVersion("' + $ver4 + '")')
+[IO.File]::WriteAllText($aiPath, $ai, (New-Object Text.UTF8Encoding($false)))
+Write-Output ("version -> " + $ver4)
+
+# 2. 编译
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "build.ps1")
+if ($LASTEXITCODE -ne 0) { throw "build failed" }
+
+$exe = Join-Path $root "BinTimer.exe"
+$cfg = $exe + ".config"
+
+# 3. dist：单文件（给 jsDelivr 镜像用）+ 便携目录 + zip
+$dist = Join-Path $root "dist"
+$portable = Join-Path $dist "BinTimer"
+New-Item -ItemType Directory -Path $dist, $portable -Force | Out-Null
+
+Copy-Item $exe (Join-Path $dist "BinTimer.exe") -Force
+Copy-Item $exe (Join-Path $portable "BinTimer.exe") -Force
+Copy-Item $cfg (Join-Path $portable "BinTimer.exe.config") -Force
+foreach ($f in @("LOGO.png", "界面预览.png", "清理记录预览.png", "使用说明.md")) {
+    $src = Join-Path $root $f
+    if (Test-Path $src) { Copy-Item $src (Join-Path $portable $f) -Force }
+}
+
+$zip = Join-Path $dist ("BinTimer_v" + $ver4 + ".zip")
+if (Test-Path $zip) { Remove-Item $zip -Force }
+Compress-Archive -Path (Join-Path $portable "*") -DestinationPath $zip -CompressionLevel Optimal -Force
+
+# 4. version.json：程序靠它判断"有没有新版"
+$sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+$size = (Get-Item $exe).Length
+$tag = "v" + $Version.Trim()
+
+$manifest = [ordered]@{
+    version = $Version.Trim()
+    date    = (Get-Date).ToString("yyyy-MM-dd")
+    size    = $size
+    sha256  = $sha
+    notes   = $Notes
+    urls    = @(
+        ("https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@" + $tag + "/dist/BinTimer.exe"),
+        ("https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@" + $tag + "/dist/BinTimer.exe"),
+        ("https://raw.githubusercontent.com/zaowuhub/BinTimer/" + $tag + "/dist/BinTimer.exe"),
+        "https://zaowuhub.com/bintimer/BinTimer.exe"
+    )
+}
+$json = $manifest | ConvertTo-Json -Depth 5
+[IO.File]::WriteAllText((Join-Path $root "version.json"), $json, (New-Object Text.UTF8Encoding($false)))
+
+Write-Output ""
+Write-Output "=== 发版产物 ==="
+Write-Output ("exe   : " + $exe + "  (" + [Math]::Round($size / 1KB, 1) + " KB)")
+Write-Output ("sha256: " + $sha)
+Write-Output ("zip   : " + $zip)
+Write-Output ("manifest: " + (Join-Path $root "version.json"))
+Write-Output ""
+Write-Output "接下来（Git 已装好，代理已配好）："
+Write-Output ('  cd "' + $root + '"')
+Write-Output ('  git add -A; git commit -m "release: v' + $Version.Trim() + '"')
+Write-Output  '  git push'
+Write-Output  ('  git tag -f ' + $tag + '; git push -f origin ' + $tag)
+Write-Output  ("  # 再去 GitHub 的 Releases 页面用 zip 发一个 Release（标题 v" + $Version.Trim() + "）")
+Write-Output  '  # 让 jsDelivr 立刻刷新清单缓存：'
+Write-Output  '  #   https://purge.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json'
