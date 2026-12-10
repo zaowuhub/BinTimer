@@ -6,6 +6,10 @@
 # dist：只留单文件 exe 给 jsDelivr 做更新镜像，压缩包只在 Releases 里发
 /dist/*
 !/dist/BinTimer.exe
+!/dist/BinTimer.bin
+
+# 推广素材（图文卡片源文件与导出的 PNG，体积大，只留本机）
+/promo/
 
 # 调试与临时文件
 *.pdb

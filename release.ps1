@@ -41,9 +41,25 @@ Copy-Item $exe (Join-Path $dist "BinTimer.exe") -Force
 Copy-Item $exe (Join-Path $dist "BinTimer.bin") -Force
 Copy-Item $exe (Join-Path $portable "BinTimer.exe") -Force
 Copy-Item $cfg (Join-Path $portable "BinTimer.exe.config") -Force
-foreach ($f in @("LOGO.png", "界面预览.png", "清理记录预览.png", "使用说明.md")) {
-    $src = Join-Path $root $f
-    if (Test-Path $src) { Copy-Item $src (Join-Path $portable $f) -Force }
+# 便携目录里保留用户熟悉的中文名，源文件按仓库结构放
+$extra = @(
+    @{ Src = "assets\logo.png";              Dst = "LOGO.png" },
+    @{ Src = "assets\screenshot-settings.png"; Dst = "界面预览.png" },
+    @{ Src = "assets\screenshot-history.png";  Dst = "清理记录预览.png" }
+)
+foreach ($e in $extra) {
+    $s = Join-Path $root $e.Src
+    if (Test-Path $s) { Copy-Item $s (Join-Path $portable $e.Dst) -Force }
+}
+
+# 使用说明里的图片是相对 assets/ 的路径，打包时改回同目录文件名
+$doc = Join-Path $root "docs\使用说明.md"
+if (Test-Path $doc) {
+    $md = [IO.File]::ReadAllText($doc, [Text.Encoding]::UTF8)
+    $md = $md.Replace("../assets/screenshot-settings.png", "界面预览.png")
+    $md = $md.Replace("../assets/screenshot-history.png", "清理记录预览.png")
+    $md = $md.Replace("../assets/logo.png", "LOGO.png")
+    [IO.File]::WriteAllText((Join-Path $portable "使用说明.md"), $md, (New-Object Text.UTF8Encoding($false)))
 }
 
 $zip = Join-Path $dist ("BinTimer_v" + $ver4 + ".zip")

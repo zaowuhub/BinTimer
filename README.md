@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="LOGO.png" width="86" alt="BinTimer 图标" />
+  <img src="assets/logo.png" width="86" alt="BinTimer 图标" />
 </div>
 
 <h1 align="center">BinTimer</h1>
@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><b>⬇ 下载</b></a> &nbsp;·&nbsp;
-  <a href="使用说明.md">使用文档</a> &nbsp;·&nbsp;
+  <a href="docs/使用说明.md">使用文档</a> &nbsp;·&nbsp;
   <a href="../../issues">反馈问题</a> &nbsp;·&nbsp;
   <a href="https://zaowuhub.com">官网 zaowuhub.com</a>
 </p>
@@ -45,8 +45,8 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 
 <table>
 <tr>
-<td width="50%"><img src="界面预览.png" alt="设置界面" /></td>
-<td width="50%"><img src="清理记录预览.png" alt="清理记录" /></td>
+<td width="50%"><img src="assets/screenshot-settings.png" alt="设置界面" /></td>
+<td width="50%"><img src="assets/screenshot-history.png" alt="清理记录" /></td>
 </tr>
 <tr>
 <td align="center"><sub>设置面板 · 288px 宽，PS 风格自绘</sub></td>
@@ -187,30 +187,43 @@ Last_Update_Check=... ; 上次检查更新的时间（程序自动写入）
 ## 目录结构
 
 <details>
-<summary>展开：源码结构（C# 5，单文件单职责）</summary>
+<summary>展开：仓库结构（C# 5，单文件单职责）</summary>
 
 ```
 BinTimer/
-├─ src/
-│  ├─ Program.cs         # 入口 + 命令行分发 + 单实例
-│  ├─ TrayContext.cs     # 托盘、巡检定时器、触发判定、清理流程编排
-│  ├─ RecycleBin.cs      # 回收站查询 / 删除 / 保护期 / 清单
-│  ├─ SystemClean.cs     # SYSTEM 权限通道（runas → schtasks → worker）
-│  ├─ SettingsForm.cs    # 设置面板（288px）
-│  ├─ HistoryForm.cs     # 清理记录窗口
-│  ├─ Ui.cs              # PS 风格配色与全部自绘控件
-│  ├─ Config.cs          # config.ini 读写
-│  ├─ History.cs         # history.log 读写
-│  ├─ AutoStart.cs       # 开机启动（HKCU Run）
-│  ├─ app.manifest       # DPI 感知 / 请求管理员权限
-│  └─ app.config         # 运行时配置（工作站 GC、非并发 GC）
-├─ tools/LogoGen.cs      # 图标生成器（多尺寸 ICO + 对比图）
-├─ assets/               # README 用的 SVG 徽章
-├─ build.ps1             # 一键编译
-├─ make-icons.ps1        # 生成图标
-├─ 使用说明.md            # 详细使用文档（含失败排查）
+├─ src/                    # 全部源码，一个文件一个职责
+│  ├─ Program.cs           # 入口 + 命令行分发 + 单实例
+│  ├─ TrayContext.cs       # 托盘、巡检定时器、触发判定、清理流程编排
+│  ├─ RecycleBin.cs        # 回收站查询 / 删除 / 保护期 / 清单
+│  ├─ SystemClean.cs       # SYSTEM 权限通道（runas → schtasks → worker）
+│  ├─ Update.cs            # 在线更新（清单、多镜像、SHA256、自替换）
+│  ├─ SettingsForm.cs      # 设置面板（288px）
+│  ├─ HistoryForm.cs       # 清理记录窗口
+│  ├─ Ui.cs                # PS 风格配色与全部自绘控件
+│  ├─ Config.cs            # config.ini 读写
+│  ├─ History.cs           # history.log 读写
+│  ├─ AutoStart.cs         # 开机启动（HKCU Run）
+│  ├─ AssemblyInfo.cs      # 版本号 / 程序集信息
+│  ├─ app.manifest         # DPI 感知 / 请求管理员权限
+│  └─ app.config           # 运行时配置（工作站 GC、非并发 GC）
+├─ tools/LogoGen.cs        # 图标生成器（多尺寸 ICO + 对比图）
+├─ assets/                 # 仓库内引用的静态资源
+│  ├─ logo.png             # README 顶部 LOGO
+│  ├─ screenshot-*.png     # 设置界面 / 清理记录截图
+│  ├─ icon-compare.png     # 三套图标方案对比
+│  └─ badge-*.svg          # 5 枚自绘徽章
+├─ docs/
+│  └─ 使用说明.md           # 详细使用文档（含失败排查）
+├─ build.ps1               # 一键编译（src → BinTimer.exe）
+├─ release.ps1             # 一键发版（改版本号 → 编译 → dist/zip → version.json）
+├─ make-icons.ps1          # 生成图标（调用 tools/LogoGen.cs）
+├─ version.json            # 更新清单（release.ps1 自动生成，勿手改）
+├─ build/                  # 构建中间件（图标、ICO）—— 不入库
+├─ dist/                   # 发版产物（exe、zip、便携目录）—— 不入库
 └─ LICENSE
 ```
+
+`promo/`（推广用的图文卡片与文案）只在本机，不进仓库，已在 `.gitignore` 里排除。
 
 </details>
 
@@ -220,7 +233,7 @@ BinTimer/
 不会自动删「刚删掉的」。默认保护最近 2 小时内删除的条目，保护期可调；清理前逐条读 `$I` 元数据里的真实删除时间，落在保护期内的整条跳过。
 
 **会不会偷偷联网、上传数据？**
-不会。全部源码都在 `src/` 里，一个网络调用都没有，可以自己搜。
+不会上传任何东西：只有「查更新」这一个动作会联网（取一个几百字节的 `version.json`，再按需下载新 exe），不发遥测、不带任何用户数据。把它理解成「浏览器打开一个网页」就行，`config.ini` 里 `Auto_Update=0` 可以彻底关掉。
 
 **它读我的文件内容吗？**
 不读。只读回收站目录里的元数据（删除时间、原路径、大小、文件名），不打开文件本体。
