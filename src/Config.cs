@@ -1,0 +1,214 @@
+﻿using System;
+using System.Globalization;
+using System.IO;
+using System.Text;
+
+namespace BinTimer
+{
+    /// <summary>
+    /// 配置读写：%APPDATA%\BinTimer\config.ini（纯文本，可手工编辑）
+    /// </summary>
+    internal sealed class Config
+    {
+        public bool Enabled = true;              // 自动清理总开关
+        public int CheckIntervalSec = 60;        // 检查周期（秒）
+
+        public bool RuleSize = true;             // 规则一：占用容量
+        public double SizeMB = 1024;             // 阈值（MB）
+
+        public bool RuleCount = true;            // 规则二：文件数量
+        public long Count = 1000;                // 阈值（项）
+
+        public bool RuleTime = true;             // 规则三：距上次清理时间
+        public double Hours = 168;               // 阈值（小时）
+
+        public bool Notify = true;               // 清理后气泡提示
+        public bool KeepRecent = true;           // 保护最近删除的文件（防误删）
+        public int KeepHours = 2;                // 保护时长（小时）
+        public bool SystemMode = false;          // 以 SYSTEM 权限清理（高级，避免安全软件拦截）
+        public DateTime LastClean = DateTime.MinValue;
+
+        public static string ConfigDir
+        {
+            get
+            {
+                string dir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "BinTimer");
+                if (!Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+                return dir;
+            }
+        }
+
+        public static string ConfigPath
+        {
+            get { return Path.Combine(ConfigDir, "config.ini"); }
+        }
+
+        /// <summary>上一次清理的条目清单（清理后覆盖写入）。</summary>
+        public static string PlanPath
+        {
+            get { return Path.Combine(ConfigDir, "lastplan.txt"); }
+        }
+
+        /// <summary>试运行清单。</summary>
+        public static string PreviewPath
+        {
+            get { return Path.Combine(ConfigDir, "plan-preview.txt"); }
+        }
+
+        /// <summary>实际生效的保护时长；关闭保护时返回 0。</summary>
+        public double EffectiveKeepHours
+        {
+            get { return KeepRecent ? Math.Max(0, KeepHours) : 0; }
+        }
+
+        public static Config Load()
+        {
+            Config c = new Config();
+            try
+            {
+                if (!File.Exists(ConfigPath))
+                {
+                    c.LastClean = DateTime.Now;
+                    c.Save();
+                    return c;
+                }
+
+                string[] lines = File.ReadAllLines(ConfigPath, Encoding.UTF8);
+                foreach (string raw in lines)
+                {
+                    string line = raw.Trim();
+                    if (line.Length == 0 || line.StartsWith(";") || line.StartsWith("#") || line.StartsWith("["))
+                    {
+                        continue;
+                    }
+                    int idx = line.IndexOf('=');
+                    if (idx <= 0)
+                    {
+                        continue;
+                    }
+                    string key = line.Substring(0, idx).Trim().ToLowerInvariant();
+                    string val = line.Substring(idx + 1).Trim();
+
+                    switch (key)
+                    {
+                        case "enabled": c.Enabled = ToBool(val, c.Enabled); break;
+                        case "interval": c.CheckIntervalSec = Clamp(ToInt(val, c.CheckIntervalSec), 5, 3600); break;
+                        case "rule_size": c.RuleSize = ToBool(val, c.RuleSize); break;
+                        case "size_mb": c.SizeMB = ToDouble(val, c.SizeMB); break;
+                        case "rule_count": c.RuleCount = ToBool(val, c.RuleCount); break;
+                        case "count": c.Count = ToLong(val, c.Count); break;
+                        case "rule_time": c.RuleTime = ToBool(val, c.RuleTime); break;
+                        case "hours": c.Hours = ToDouble(val, c.Hours); break;
+                        case "notify": c.Notify = ToBool(val, c.Notify); break;
+                        case "keep_recent": c.KeepRecent = ToBool(val, c.KeepRecent); break;
+                        case "keep_hours": c.KeepHours = Clamp(ToInt(val, c.KeepHours), 0, 720); break;
+                        case "system_mode": c.SystemMode = ToBool(val, c.SystemMode); break;
+                        case "last_clean": c.LastClean = ToDate(val); break;
+                    }
+                }
+            }
+            catch
+            {
+                // 配置损坏时回落到默认值，不影响主程序运行
+            }
+
+            // 安全兜底：没有上次清理时间（首次安装/配置被清空）时不立即触发，
+            // 从当前时刻开始计时，避免装完就清空用户的回收站。
+            if (c.LastClean == DateTime.MinValue)
+            {
+                c.LastClean = DateTime.Now;
+                c.Save();
+            }
+
+            return c;
+        }
+
+        public void Save()
+        {
+            try
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine("; BinTimer 配置文件，保存后立即生效");
+                sb.AppendLine("[General]");
+                sb.AppendLine("Enabled=" + (Enabled ? "1" : "0"));
+                sb.AppendLine("Interval=" + CheckIntervalSec.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("Notify=" + (Notify ? "1" : "0"));
+                sb.AppendLine("SystemMode=" + (SystemMode ? "1" : "0"));
+                sb.AppendLine("[Rules]");
+                sb.AppendLine("Rule_Size=" + (RuleSize ? "1" : "0"));
+                sb.AppendLine("Size_MB=" + SizeMB.ToString("0.##", CultureInfo.InvariantCulture));
+                sb.AppendLine("Rule_Count=" + (RuleCount ? "1" : "0"));
+                sb.AppendLine("Count=" + Count.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("Rule_Time=" + (RuleTime ? "1" : "0"));
+                sb.AppendLine("Hours=" + Hours.ToString("0.##", CultureInfo.InvariantCulture));
+                sb.AppendLine("[Safety]");
+                sb.AppendLine("Keep_Recent=" + (KeepRecent ? "1" : "0"));
+                sb.AppendLine("Keep_Hours=" + KeepHours.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("[State]");
+                sb.AppendLine("Last_Clean=" + (LastClean == DateTime.MinValue
+                    ? ""
+                    : LastClean.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
+
+                File.WriteAllText(ConfigPath, sb.ToString(), new UTF8Encoding(true));
+            }
+            catch
+            {
+                // 写配置失败（权限/占用）时静默，不弹窗打扰
+            }
+        }
+
+        private static bool ToBool(string s, bool def)
+        {
+            if (s == "1" || s.Equals("true", StringComparison.OrdinalIgnoreCase) || s.Equals("yes", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            if (s == "0" || s.Equals("false", StringComparison.OrdinalIgnoreCase) || s.Equals("no", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            return def;
+        }
+
+        private static int ToInt(string s, int def)
+        {
+            int v;
+            return int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : def;
+        }
+
+        private static long ToLong(string s, long def)
+        {
+            long v;
+            return long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : def;
+        }
+
+        private static double ToDouble(string s, double def)
+        {
+            double v;
+            return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : def;
+        }
+
+        private static DateTime ToDate(string s)
+        {
+            DateTime v;
+            if (DateTime.TryParseExact(s, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out v))
+            {
+                return v;
+            }
+            return DateTime.MinValue;
+        }
+
+        private static int Clamp(int v, int min, int max)
+        {
+            if (v < min) return min;
+            if (v > max) return max;
+            return v;
+        }
+    }
+}

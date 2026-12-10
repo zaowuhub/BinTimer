@@ -1,0 +1,20 @@
+# 编译产物（由 build.ps1 / make-icons.ps1 生成，不需要入库）
+/BinTimer.exe
+/BinTimer.exe.config
+/build/
+/dist/
+
+# 调试与临时文件
+*.pdb
+*.mdb
+*.log
+*.tmp
+
+# 编辑器 / 系统杂项
+.vs/
+.idea/
+*.user
+*.suo
+Thumbs.db
+desktop.ini
+.DS_Store

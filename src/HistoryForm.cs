@@ -1,0 +1,182 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace BinTimer
+{
+    /// <summary>清理记录窗口（深色 PS 风格，自绘列表，无系统滚动条）。</summary>
+    internal sealed class HistoryForm : PsDialog
+    {
+        private readonly HistoryList _list;
+        private readonly Label _summary;
+        private readonly Label _empty;
+        private readonly PsLink _clear;
+
+        public HistoryForm()
+            : base("清理记录", new Size(420, 420))
+        {
+            ShowInTaskbar = false;
+            Icon = AppRes.Window;
+
+            _summary = new Label();
+            _summary.Font = Ui.FSmall;
+            _summary.ForeColor = Ui.TextDim;
+            _summary.BackColor = Color.Transparent;
+            _summary.AutoSize = false;
+            _summary.TextAlign = ContentAlignment.MiddleLeft;
+            _summary.SetBounds(16, 24, 290, 32);
+            Content.Controls.Add(_summary);
+
+            _clear = new PsLink();
+            _clear.Text = "清空记录";
+            _clear.SetBounds(330, 33, 72, 18);
+            _clear.Click += ClearClick;
+            Content.Controls.Add(_clear);
+
+            _list = new HistoryList();
+            _list.SetBounds(0, 57, 418, 308);
+            Content.Controls.Add(_list);
+
+            _empty = new Label();
+            _empty.Text = "还没有清理记录";
+            _empty.Font = Ui.F;
+            _empty.ForeColor = Ui.TextOff;
+            _empty.BackColor = Color.Transparent;
+            _empty.AutoSize = false;
+            _empty.TextAlign = ContentAlignment.MiddleCenter;
+            _empty.SetBounds(0, 200, 418, 24);
+            Content.Controls.Add(_empty);
+            _empty.BringToFront();
+
+            PsBtn btnClose = new PsBtn();
+            btnClose.Text = "关闭";
+            btnClose.SetBounds(330, 380, 72, 26);
+            btnClose.Click += delegate { Close(); };
+            Content.Controls.Add(btnClose);
+
+            Content.Paint += delegate(object s, PaintEventArgs e)
+            {
+                using (Pen p = new Pen(Ui.Line))
+                {
+                    e.Graphics.DrawLine(p, 0, 56, Content.Width, 56);
+                    e.Graphics.DrawLine(p, 0, 365, Content.Width, 365);
+                }
+            };
+
+            Reload();
+        }
+
+        private void Reload()
+        {
+            List<History.Entry> items = History.Load(500);
+            long freed = 0, removed = 0;
+            foreach (History.Entry e in items)
+            {
+                freed += e.Freed;
+                removed += e.Count;
+            }
+
+            _summary.Text = items.Count == 0
+                ? "暂无记录"
+                : "共 " + items.Count + " 条   ·   累计释放 " + RecycleBin.FormatSize(freed) +
+                  "   ·   " + RecycleBin.FormatCount(removed);
+
+            _clear.Visible = items.Count > 0;
+            _empty.Visible = items.Count == 0;
+            _list.SetItems(items);
+        }
+
+        private void ClearClick(object sender, EventArgs e)
+        {
+            DialogResult r = MessageBox.Show(this,
+                "确定清空全部清理记录吗？\r\n\r\n只删除记录文本，不会影响回收站里的文件。",
+                "清理记录", MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
+            if (r != DialogResult.OK) return;
+
+            History.Clear();
+            Reload();
+        }
+
+        /// <summary>自绘记录列表：纯绘制、无子控件、无系统滚动条。</summary>
+        private sealed class HistoryList : Control
+        {
+            private const int RowH = 44;
+            private List<History.Entry> _items = new List<History.Entry>();
+            private int _scroll;
+
+            public HistoryList()
+            {
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                         ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+                BackColor = Ui.FieldBg;
+            }
+
+            public void SetItems(List<History.Entry> items)
+            {
+                _items = items ?? new List<History.Entry>();
+                _scroll = 0;
+                Invalidate();
+            }
+
+            private int MaxScroll
+            {
+                get { return Math.Max(0, _items.Count - Math.Max(1, Height / RowH)); }
+            }
+
+            protected override void OnMouseWheel(MouseEventArgs e)
+            {
+                int next = _scroll + (e.Delta > 0 ? -1 : 1) * 2;
+                if (next < 0) next = 0;
+                if (next > MaxScroll) next = MaxScroll;
+                if (next != _scroll) { _scroll = next; Invalidate(); }
+                base.OnMouseWheel(e);
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                Graphics g = e.Graphics;
+                g.Clear(Ui.FieldBg);
+
+                int visible = Math.Max(1, Height / RowH);
+                using (Pen hair = new Pen(Ui.Line))
+                {
+                    for (int i = 0; i < visible; i++)
+                    {
+                        int idx = _scroll + i;
+                        if (idx >= _items.Count) break;
+
+                        History.Entry it = _items[idx];
+                        int y = i * RowH;
+                        if (i % 2 == 1)
+                        {
+                            using (SolidBrush b = new SolidBrush(Ui.RowAlt))
+                                g.FillRectangle(b, 0, y, Width, RowH);
+                        }
+
+                        Ui.Left(g, it.Time.ToString("yyyy-MM-dd HH:mm"), Ui.F, Ui.TextStrong, 16, y + 6, 160, 17);
+
+                        bool blocked = it.Reason != null && it.Reason.StartsWith("被拦截", StringComparison.Ordinal);
+                        Color rc = blocked ? Ui.Warn : (it.Manual ? Ui.LinkColor : Ui.TextDim);
+                        Ui.Right(g, it.Reason, Ui.FSmall, rc, Width - 236, y + 7, 220, 16);
+
+                        string detail = "释放 " + RecycleBin.FormatSize(it.Freed) + "   ·   清除 " + RecycleBin.FormatCount(it.Count);
+                        if (it.Remaining > 0) detail += "   ·   剩余 " + RecycleBin.FormatCount(it.Remaining);
+                        Ui.Left(g, detail, Ui.FSmall, Ui.TextDim, 16, y + 23, Width - 32, 16);
+
+                        g.DrawLine(hair, 16, y + RowH - 1, Width - 16, y + RowH - 1);
+                    }
+                }
+
+                if (MaxScroll > 0)
+                {
+                    int visibleRows = Math.Max(1, Height / RowH);
+                    int thumbH = Math.Max(24, Height * visibleRows / _items.Count);
+                    int top = (Height - thumbH) * _scroll / MaxScroll;
+                    using (SolidBrush b = new SolidBrush(Color.FromArgb(105, 105, 105)))
+                        g.FillRectangle(b, Width - 5, top, 3, thumbH);
+                }
+            }
+        }
+    }
+}

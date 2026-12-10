@@ -1,0 +1,805 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Reflection;
+using System.Windows.Forms;
+
+namespace BinTimer
+{
+    /// <summary>Photoshop 风格配色：深灰面板、深色输入框、直角边框、蓝色强调。</summary>
+    internal static class Ui
+    {
+        public static readonly Color FormBg = Color.FromArgb(56, 56, 56);      // 窗口底
+        public static readonly Color TitleBg = Color.FromArgb(42, 42, 42);     // 标题栏
+        public static readonly Color Frame = Color.FromArgb(24, 24, 24);       // 外框 1px
+        public static readonly Color Line = Color.FromArgb(74, 74, 74);        // 分隔线
+        public static readonly Color FieldBg = Color.FromArgb(38, 38, 38);     // 输入框底
+        public static readonly Color FieldBorder = Color.FromArgb(25, 25, 25);
+        public static readonly Color FieldFocus = Color.FromArgb(76, 127, 199);
+        public static readonly Color Text = Color.FromArgb(207, 207, 207);
+        public static readonly Color TextStrong = Color.FromArgb(232, 232, 232);
+        public static readonly Color TextDim = Color.FromArgb(143, 143, 143);
+        public static readonly Color TextOff = Color.FromArgb(105, 105, 105);
+        public static readonly Color Accent = Color.FromArgb(38, 128, 235);
+        public static readonly Color AccentHover = Color.FromArgb(58, 141, 235);
+        public static readonly Color AccentDown = Color.FromArgb(28, 110, 208);
+        public static readonly Color BtnBg = Color.FromArgb(74, 74, 74);
+        public static readonly Color BtnHover = Color.FromArgb(86, 86, 86);
+        public static readonly Color BtnDown = Color.FromArgb(62, 62, 62);
+        public static readonly Color BtnBorder = Color.FromArgb(35, 35, 35);
+        public static readonly Color Warn = Color.FromArgb(232, 163, 61);
+        public static readonly Color LinkColor = Color.FromArgb(78, 161, 255);
+        public static readonly Color RowAlt = Color.FromArgb(43, 43, 43);
+
+        public static readonly Font F;
+        public static readonly Font FBold;
+        public static readonly Font FSmall;
+        public static readonly Font FTitle;
+
+        static Ui()
+        {
+            F = Make(8.25f, FontStyle.Regular);
+            FBold = Make(8.25f, FontStyle.Bold);
+            FSmall = Make(7.5f, FontStyle.Regular);
+            FTitle = Make(8.25f, FontStyle.Regular);
+        }
+
+        private static Font Make(float size, FontStyle style)
+        {
+            try { return new Font("Microsoft YaHei UI", size, style); }
+            catch { }
+            try { return new Font("Microsoft YaHei", size, style); }
+            catch { }
+            return new Font(FontFamily.GenericSansSerif, size, style);
+        }
+
+        public static void Draw(Graphics g, string s, Font f, Color c, Rectangle r, TextFormatFlags extra)
+        {
+            TextRenderer.DrawText(g, s, f, r, c,
+                TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | extra);
+        }
+
+        public static void Left(Graphics g, string s, Font f, Color c, int x, int y, int w, int h)
+        {
+            Draw(g, s, f, c, new Rectangle(x, y, w, h), TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+        }
+
+        public static void Right(Graphics g, string s, Font f, Color c, int x, int y, int w, int h)
+        {
+            Draw(g, s, f, c, new Rectangle(x, y, w, h), TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
+        }
+
+        public static void Center(Graphics g, string s, Font f, Color c, int x, int y, int w, int h)
+        {
+            Draw(g, s, f, c, new Rectangle(x, y, w, h),
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        }
+
+        /// <summary>分组标题：小灰字 + 右侧一条延伸的分隔线（Photoshop 面板风格）。</summary>
+        public static void SectionHeader(Graphics g, string caption, int y, int width)
+        {
+            const int x = 12;
+            Draw(g, caption, FSmall, TextDim, new Rectangle(x, y, 200, 16),
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+            int tw = TextRenderer.MeasureText(g, caption, FSmall, new Size(1000, 16),
+                TextFormatFlags.NoPadding).Width;
+            using (Pen p = new Pen(Line))
+            {
+                g.DrawLine(p, x + tw + 9, y + 8, width - 12, y + 8);
+            }
+        }
+    }
+
+    /// <summary>PS 风格对话框：1px 直角边框、24px 标题栏、无图标、无阴影。</summary>
+    internal class PsDialog : Form
+    {
+        protected readonly Panel Content;
+
+        public PsDialog(string title, Size clientSize)
+        {
+            Text = title;
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = clientSize;
+            BackColor = Ui.Frame;
+            Padding = new Padding(1);
+            Font = Ui.F;
+            DoubleBuffered = true;
+            KeyPreview = true;
+            AutoScaleMode = AutoScaleMode.None;
+            ShowInTaskbar = true;
+
+            Content = new Panel();
+            Content.Dock = DockStyle.Fill;
+            Content.BackColor = Ui.FormBg;
+            Controls.Add(Content);
+
+            PsTitleBar bar = new PsTitleBar(title);
+            bar.SetBounds(0, 0, clientSize.Width - 2, PsTitleBar.BarHeight);
+            bar.CloseClicked += delegate { OnCloseClicked(); };
+            Content.Controls.Add(bar);
+        }
+
+        protected virtual void OnCloseClicked()
+        {
+            DialogResult = DialogResult.Cancel;
+            Close();
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Escape)
+            {
+                OnCloseClicked();
+                e.Handled = true;
+            }
+            base.OnKeyDown(e);
+        }
+    }
+
+    /// <summary>24px 标题栏：只有标题文字和关闭按钮，无图标。</summary>
+    internal sealed class PsTitleBar : Panel
+    {
+        public const int BarHeight = 24;
+
+        private readonly string _title;
+        private readonly PsCloseButton _close;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool ReleaseCapture();
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
+
+        public event EventHandler CloseClicked;
+
+        public PsTitleBar(string title)
+        {
+            _title = title;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
+            BackColor = Ui.TitleBg;
+            Height = BarHeight;
+
+            _close = new PsCloseButton();
+            _close.SetBounds(Width - BarHeight, 0, BarHeight, BarHeight);
+            _close.Click += delegate { if (CloseClicked != null) CloseClicked(this, EventArgs.Empty); };
+            Controls.Add(_close);
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (_close != null) _close.SetBounds(Width - BarHeight, 0, BarHeight, BarHeight);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                ReleaseCapture();
+                Form f = FindForm();
+                if (f != null) SendMessage(f.Handle, 0xA1, 0x2, 0);
+            }
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            using (SolidBrush b = new SolidBrush(Ui.TitleBg)) g.FillRectangle(b, ClientRectangle);
+            using (Pen p = new Pen(Ui.Frame))
+            {
+                g.DrawLine(p, 0, Height - 1, Width, Height - 1);
+            }
+            Ui.Left(g, _title, Ui.FTitle, Ui.Text, 9, 0, Width - BarHeight - 12, Height);
+        }
+    }
+
+    /// <summary>标题栏关闭按钮：× ，悬停红底。</summary>
+    internal sealed class PsCloseButton : Control
+    {
+        private bool _hover;
+
+        public PsCloseButton()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+            Cursor = Cursors.Default;
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            _hover = true;
+            Invalidate();
+            base.OnMouseEnter(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            _hover = false;
+            Invalidate();
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            if (_hover)
+            {
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(196, 43, 28)))
+                    g.FillRectangle(b, ClientRectangle);
+            }
+            int cx = Width / 2, cy = Height / 2 - (Height % 2 == 0 ? 1 : 0), r = 4;
+            using (Pen p = new Pen(_hover ? Color.White : Color.FromArgb(190, 190, 190), 1.3f))
+            {
+                g.DrawLine(p, cx - r, cy - r, cx + r, cy + r);
+                g.DrawLine(p, cx - r, cy + r, cx + r, cy - r);
+            }
+        }
+    }
+
+    /// <summary>PS 风格复选框：13×13 方框 + 文字。</summary>
+    internal sealed class PsCheck : Control
+    {
+        private bool _checked;
+        private bool _hover;
+        private bool _focus;
+
+        public event EventHandler CheckedChanged;
+
+        public PsCheck()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor |
+                     ControlStyles.Selectable | ControlStyles.StandardClick, true);
+            BackColor = Color.Transparent;
+            Height = 20;
+            Width = 120;
+            Cursor = Cursors.Hand;
+            TabStop = true;
+        }
+
+        public bool Checked
+        {
+            get { return _checked; }
+            set
+            {
+                if (_checked == value) return;
+                _checked = value;
+                Invalidate();
+                if (CheckedChanged != null) CheckedChanged(this, EventArgs.Empty);
+            }
+        }
+
+        protected override void OnTextChanged(EventArgs e)
+        {
+            base.OnTextChanged(e);
+            Invalidate();
+        }
+
+        protected override void OnClick(EventArgs e)
+        {
+            base.OnClick(e);
+            Focus();
+            Checked = !Checked;
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space) { Checked = !Checked; e.Handled = true; }
+            base.OnKeyDown(e);
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnGotFocus(EventArgs e) { _focus = true; Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { _focus = false; Invalidate(); base.OnLostFocus(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            int box = 13;
+            int top = (Height - box) / 2;
+            Rectangle r = new Rectangle(0, top, box, box);
+
+            using (SolidBrush b = new SolidBrush(_checked ? Ui.Accent : Ui.FieldBg))
+                g.FillRectangle(b, r);
+            using (Pen p = new Pen(_checked ? Ui.AccentDown : (_hover ? Color.FromArgb(120, 120, 120) : Color.FromArgb(90, 90, 90))))
+                g.DrawRectangle(p, r);
+
+            if (_checked)
+            {
+                using (Pen p = new Pen(Color.White, 1.6f))
+                {
+                    p.StartCap = LineCap.Round;
+                    p.EndCap = LineCap.Round;
+                    g.DrawLines(p, new Point[] {
+                        new Point(r.X + 3, r.Y + 6),
+                        new Point(r.X + 5, r.Y + 9),
+                        new Point(r.X + 10, r.Y + 3)
+                    });
+                }
+            }
+            else if (_focus)
+            {
+                using (Pen p = new Pen(Color.FromArgb(90, Ui.FieldFocus)))
+                    g.DrawRectangle(p, r.X - 1, r.Y - 1, r.Width + 1, r.Height + 1);
+            }
+
+            Color tc = Enabled ? Ui.Text : Ui.TextOff;
+            Ui.Left(g, Text, Ui.F, tc, box + 7, 0, Width - box - 7, Height);
+        }
+    }
+
+    /// <summary>深色数字输入框，右侧上下步进。</summary>
+    internal sealed class PsNum : Control
+    {
+        private readonly TextBox _tb;
+        private decimal _min = 1m, _max = 1000000m, _step = 1m;
+        private int _decimals;
+        private bool _focus, _hotUp, _hotDown;
+
+        public event EventHandler ValueChanged;
+
+        public PsNum()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor |
+                     ControlStyles.Selectable, true);
+            Size = new Size(92, 22);
+            BackColor = Color.Transparent;
+
+            _tb = new TextBox();
+            _tb.BorderStyle = BorderStyle.None;
+            _tb.Font = Ui.F;
+            _tb.BackColor = Ui.FieldBg;
+            _tb.ForeColor = Ui.TextStrong;
+            _tb.TextAlign = HorizontalAlignment.Left;
+            _tb.Text = "1";
+            _tb.GotFocus += delegate { _focus = true; Invalidate(); };
+            _tb.LostFocus += delegate { _focus = false; Commit(); Invalidate(); };
+            _tb.KeyPress += TbKeyPress;
+            _tb.KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Up) { Bump(1); e.Handled = true; }
+                else if (e.KeyCode == Keys.Down) { Bump(-1); e.Handled = true; }
+            };
+            Controls.Add(_tb);
+        }
+
+        public decimal Minimum { get { return _min; } set { _min = value; } }
+        public decimal Maximum { get { return _max; } set { _max = value; } }
+        public decimal Step { get { return _step; } set { _step = value; } }
+        public int DecimalPlaces { get { return _decimals; } set { _decimals = value; } }
+
+        public decimal Value
+        {
+            get
+            {
+                decimal v;
+                if (decimal.TryParse(_tb.Text.Trim(), out v)) return Clamp(v);
+                return _min;
+            }
+            set
+            {
+                _tb.Text = Clamp(value).ToString(_decimals > 0 ? "0." + new string('0', _decimals) : "0");
+                Invalidate();
+            }
+        }
+
+        public new bool Enabled
+        {
+            get { return base.Enabled; }
+            set
+            {
+                base.Enabled = value;
+                _tb.Enabled = value;
+                _tb.ForeColor = value ? Ui.TextStrong : Ui.TextOff;
+                Invalidate();
+            }
+        }
+
+        private decimal Clamp(decimal v)
+        {
+            if (v < _min) return _min;
+            if (v > _max) return _max;
+            return v;
+        }
+
+        private void TbKeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (char.IsControl(e.KeyChar)) return;
+            if (char.IsDigit(e.KeyChar)) return;
+            if (_decimals > 0 && e.KeyChar == '.' && _tb.Text.IndexOf('.') < 0) return;
+            e.Handled = true;
+        }
+
+        private void Commit()
+        {
+            decimal v;
+            if (!decimal.TryParse(_tb.Text.Trim(), out v)) v = _min;
+            v = Clamp(v);
+            _tb.Text = v.ToString(_decimals > 0 ? "0." + new string('0', _decimals) : "0");
+            if (ValueChanged != null) ValueChanged(this, EventArgs.Empty);
+        }
+
+        private void Bump(int dir)
+        {
+            Value = Clamp(Value + _step * dir);
+            if (ValueChanged != null) ValueChanged(this, EventArgs.Empty);
+        }
+
+        private const int StepperW = 13;
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            Focus();
+            if (e.X >= Width - StepperW) Bump(e.Y < Height / 2 ? 1 : -1);
+            else _tb.Focus();
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            bool up = e.X >= Width - StepperW && e.Y < Height / 2;
+            bool down = e.X >= Width - StepperW && e.Y >= Height / 2;
+            if (up != _hotUp || down != _hotDown)
+            {
+                _hotUp = up; _hotDown = down;
+                Cursor = e.X >= Width - StepperW ? Cursors.Hand : Cursors.IBeam;
+                Invalidate();
+            }
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            _hotUp = _hotDown = false;
+            Invalidate();
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            if (Enabled) Bump(e.Delta > 0 ? 1 : -1);
+            base.OnMouseWheel(e);
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (_tb == null) return;
+            int w = Width - 8 - StepperW;
+            if (w < 16) w = 16;
+            _tb.SetBounds(5, Math.Max(1, (Height - _tb.PreferredHeight) / 2 + 1), w, _tb.PreferredHeight);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Rectangle box = new Rectangle(0, 0, Width, Height);
+            using (SolidBrush b = new SolidBrush(Enabled ? Ui.FieldBg : Color.FromArgb(44, 44, 44)))
+                g.FillRectangle(b, box);
+            using (Pen p = new Pen(_focus && Enabled ? Ui.FieldFocus : Ui.FieldBorder))
+                g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
+
+            if (!Enabled) return;
+
+            int sx = Width - StepperW;
+            using (Pen sep = new Pen(Color.FromArgb(58, 58, 58)))
+            {
+                g.DrawLine(sep, sx, 1, sx, Height - 2);
+                g.DrawLine(sep, sx + 1, Height / 2, Width - 2, Height / 2);
+            }
+            DrawChevron(g, sx + StepperW / 2, Height / 4, true, _hotUp ? Ui.TextStrong : Color.FromArgb(150, 150, 150));
+            DrawChevron(g, sx + StepperW / 2, Height * 3 / 4, false, _hotDown ? Ui.TextStrong : Color.FromArgb(150, 150, 150));
+        }
+
+        private static void DrawChevron(Graphics g, int cx, int cy, bool up, Color c)
+        {
+            using (Pen p = new Pen(c, 1.3f))
+            {
+                p.StartCap = LineCap.Round;
+                p.EndCap = LineCap.Round;
+                if (up)
+                {
+                    g.DrawLine(p, cx - 3, cy + 2, cx, cy - 1);
+                    g.DrawLine(p, cx, cy - 1, cx + 3, cy + 2);
+                }
+                else
+                {
+                    g.DrawLine(p, cx - 3, cy - 2, cx, cy + 1);
+                    g.DrawLine(p, cx, cy + 1, cx + 3, cy - 2);
+                }
+            }
+        }
+    }
+
+    /// <summary>PS 风格分段按钮（MB / GB）。</summary>
+    internal sealed class PsSeg : Control
+    {
+        private readonly string[] _items;
+        private int _sel, _hot = -1;
+
+        public event EventHandler SelectedIndexChanged;
+
+        public PsSeg(params string[] items)
+        {
+            _items = items;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor |
+                     ControlStyles.Selectable, true);
+            BackColor = Color.Transparent;
+            Height = 22;
+            Width = 84;
+            Cursor = Cursors.Hand;
+            TabStop = true;
+        }
+
+        public int SelectedIndex
+        {
+            get { return _sel; }
+            set
+            {
+                if (value < 0 || value >= _items.Length || value == _sel) return;
+                _sel = value;
+                Invalidate();
+                if (SelectedIndexChanged != null) SelectedIndexChanged(this, EventArgs.Empty);
+            }
+        }
+
+        private int Hit(int x)
+        {
+            int w = Width / _items.Length;
+            int i = x / Math.Max(1, w);
+            if (i < 0) i = 0;
+            if (i >= _items.Length) i = _items.Length - 1;
+            return i;
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (!Enabled) return;
+            Focus();
+            SelectedIndex = Hit(e.X);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            if (!Enabled) return;
+            int i = Hit(e.X);
+            if (i != _hot) { _hot = i; Invalidate(); }
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e) { _hot = -1; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Invalidate(); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            int segW = Width / _items.Length;
+            for (int i = 0; i < _items.Length; i++)
+            {
+                Rectangle r = new Rectangle(i * segW, 0, segW, Height);
+                bool sel = i == _sel && Enabled;
+                Color bg = sel ? Ui.Accent : (i == _hot && Enabled ? Ui.BtnHover : Ui.BtnBg);
+                if (!Enabled) bg = Color.FromArgb(44, 44, 44);
+                using (SolidBrush b = new SolidBrush(bg)) g.FillRectangle(b, r);
+                using (Pen p = new Pen(Enabled ? Ui.BtnBorder : Color.FromArgb(52, 52, 52)))
+                    g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
+                Ui.Center(g, _items[i], Ui.F, Enabled ? (sel ? Color.White : Ui.Text) : Ui.TextOff,
+                    r.X, r.Y, r.Width, r.Height);
+            }
+        }
+    }
+
+    /// <summary>PS 风格按钮。</summary>
+    internal sealed class PsBtn : Control
+    {
+        private bool _hover, _down;
+        public bool Primary { get; set; }
+
+        public PsBtn()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor |
+                     ControlStyles.Selectable, true);
+            BackColor = Color.Transparent;
+            Size = new Size(80, 26);
+            Font = Ui.F;
+            Cursor = Cursors.Hand;
+            TabStop = true;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _hover = false; _down = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { _down = true; Focus(); Invalidate(); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { _down = false; Invalidate(); base.OnMouseUp(e); }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space)
+            {
+                OnClick(EventArgs.Empty);
+                e.Handled = true;
+            }
+            base.OnKeyDown(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Color bg, bd, fg = Ui.Text;
+
+            if (!Enabled)
+            {
+                bg = Color.FromArgb(48, 48, 48);
+                bd = Color.FromArgb(40, 40, 40);
+                fg = Ui.TextOff;
+            }
+            else if (Primary)
+            {
+                bg = _down ? Ui.AccentDown : (_hover ? Ui.AccentHover : Ui.Accent);
+                bd = Color.FromArgb(22, 92, 175);
+                fg = Color.White;
+            }
+            else
+            {
+                bg = _down ? Ui.BtnDown : (_hover ? Ui.BtnHover : Ui.BtnBg);
+                bd = Ui.BtnBorder;
+            }
+
+            using (SolidBrush b = new SolidBrush(bg)) g.FillRectangle(b, 0, 0, Width, Height);
+            using (Pen p = new Pen(bd)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
+            Ui.Center(g, Text, Font, fg, 0, 0, Width, Height);
+        }
+    }
+
+    /// <summary>PS 风格文字链接。</summary>
+    internal sealed class PsLink : Control
+    {
+        private bool _hover;
+
+        public PsLink()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+            Height = 18;
+            Width = 80;
+            Font = Ui.FSmall;
+            Cursor = Cursors.Hand;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Color c = _hover ? Color.FromArgb(120, 185, 255) : Ui.LinkColor;
+            Ui.Right(g, Text, Font, c, 0, 0, Width, Height);
+            if (_hover)
+            {
+                int w = TextRenderer.MeasureText(g, Text, Font, new Size(2000, Height), TextFormatFlags.NoPadding).Width;
+                using (Pen p = new Pen(c))
+                    g.DrawLine(p, Width - w, Height - 4, Width - 1, Height - 4);
+            }
+        }
+    }
+
+    /// <summary>深色托盘菜单渲染。</summary>
+    internal sealed class MenuRenderer : ToolStripProfessionalRenderer
+    {
+        public MenuRenderer() : base(new C()) { RoundedEdges = false; }
+
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(45, 45, 45)))
+                e.Graphics.FillRectangle(b, e.AffectedBounds);
+        }
+
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+            using (Pen p = new Pen(Ui.Frame))
+                e.Graphics.DrawRectangle(p, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+        }
+
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+        {
+            if (!e.Item.Selected || !e.Item.Enabled) return;
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(62, 62, 62)))
+                e.Graphics.FillRectangle(b, new Rectangle(2, 0, e.Item.Width - 4, e.Item.Height));
+        }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            if (!e.Item.Enabled) e.TextColor = Ui.TextOff;
+            else e.TextColor = e.Item.Selected ? Color.White : Ui.Text;
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+        {
+            Rectangle r = e.Item.ContentRectangle;
+            using (Pen p = new Pen(Ui.Line))
+                e.Graphics.DrawLine(p, r.Left + 6, r.Height / 2, r.Right - 6, r.Height / 2);
+        }
+
+        private sealed class C : ProfessionalColorTable
+        {
+            public override Color MenuBorder { get { return Ui.Frame; } }
+            public override Color MenuItemBorder { get { return Color.Transparent; } }
+            public override Color MenuItemSelected { get { return Color.FromArgb(62, 62, 62); } }
+            public override Color MenuItemSelectedGradientBegin { get { return Color.FromArgb(62, 62, 62); } }
+            public override Color MenuItemSelectedGradientEnd { get { return Color.FromArgb(62, 62, 62); } }
+            public override Color MenuItemPressedGradientBegin { get { return Color.FromArgb(62, 62, 62); } }
+            public override Color MenuItemPressedGradientEnd { get { return Color.FromArgb(62, 62, 62); } }
+            public override Color ToolStripDropDownBackground { get { return Color.FromArgb(45, 45, 45); } }
+            public override Color ImageMarginGradientBegin { get { return Color.FromArgb(45, 45, 45); } }
+            public override Color ImageMarginGradientMiddle { get { return Color.FromArgb(45, 45, 45); } }
+            public override Color ImageMarginGradientEnd { get { return Color.FromArgb(45, 45, 45); } }
+            public override Color SeparatorDark { get { return Ui.Line; } }
+            public override Color SeparatorLight { get { return Ui.Line; } }
+        }
+    }
+
+    internal static class AppRes
+    {
+        private static Icon _normal;
+        private static Icon _alert;
+        private static Icon _window;
+
+        public static Icon Icon(string name)
+        {
+            return Icon(name, SystemInformation.SmallIconSize.Width);
+        }
+
+        public static Icon Icon(string name, int size)
+        {
+            try
+            {
+                Assembly asm = Assembly.GetExecutingAssembly();
+                using (Stream s = asm.GetManifestResourceStream(name))
+                {
+                    if (s != null) return new Icon(s, size, size);
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        /// <summary>32px 版本，给窗口/任务栏按钮用（16px 的给任务栏会糊）。</summary>
+        public static Icon Window
+        {
+            get
+            {
+                if (_window == null) _window = Icon("BinTimer.IconNormal", 32) ?? Normal;
+                return _window;
+            }
+        }
+
+        public static Icon Normal
+        {
+            get
+            {
+                if (_normal == null) _normal = Icon("BinTimer.IconNormal") ?? SystemIcons.Application;
+                return _normal;
+            }
+        }
+
+        public static Icon Alert
+        {
+            get
+            {
+                if (_alert == null) _alert = Icon("BinTimer.IconAlert") ?? SystemIcons.Warning;
+                return _alert;
+            }
+        }
+    }
+}
