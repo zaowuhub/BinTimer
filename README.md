@@ -1,46 +1,89 @@
-# BinTimer
+<div align="center">
+  <img src="LOGO.png" width="86" alt="BinTimer 图标" />
+</div>
 
-**常驻托盘的 Windows 回收站自动清理工具**：按「容量 / 文件数量 / 时间」三条规则自动清空回收站，空闲时工作集内存可低至 **0.2 MB**，单文件 exe，免安装、无第三方依赖、不联网。
+<h1 align="center">BinTimer</h1>
 
-> A tiny tray-resident Windows utility that empties the Recycle Bin automatically when it exceeds your size / item-count / time thresholds. Single 190 KB executable, built on the in-box .NET Framework 4.x compiler — no SDK, no installer, no network access.
+<p align="center">
+  <b>回收站到点就清，安安静静待在托盘里。</b><br />
+  容量、数量、时间三条规则任一满足即自动清空，单文件 190 KB，空闲内存 0.2 MB，不联网、不装服务、不写注册表。
+</p>
 
-![设置界面](界面预览.png)
+<p align="center">
+  <a href="../../releases/latest"><img src="assets/badge-release.svg" alt="最新版本" /></a>
+  <img src="assets/badge-windows.svg" alt="Windows 10 / 11" />
+  <img src="assets/badge-size.svg" alt="190 KB 免安装" />
+  <img src="assets/badge-dotnet.svg" alt=".NET Framework 4.x" />
+  <a href="LICENSE"><img src="assets/badge-license.svg" alt="MIT License" /></a>
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><b>⬇ 下载</b></a> &nbsp;·&nbsp;
+  <a href="使用说明.md">使用文档</a> &nbsp;·&nbsp;
+  <a href="../../issues">反馈问题</a> &nbsp;·&nbsp;
+  <a href="https://zaowuhub.com">官网 zaowuhub.com</a>
+</p>
+
+<p align="center"><sub>由 <a href="https://zaowuhub.com">造物hub</a> 出品 · 与 <a href="https://zaowuhub.com">桌面整理面板</a> 同一作者</sub></p>
 
 ---
 
-## 特性
+## 为什么要它
 
-- **三条规则可独立开关**：占用容量 ≥ X、项目数 ≥ Y、距上次清理 ≥ Z 小时，任一满足即清理
-- **极低占用**：不轮询遍历回收站，先比对 `$Recycle.Bin\<SID>` 目录时间戳（几乎零开销），确认有变化才做完整统计；每轮巡检后 `EmptyWorkingSet` 归还内存
-- **防误删**：可设置「保护最近 N 小时内删除的文件」，清理前读每条目的真实删除时间，落在保护期的整条跳过
-- **可追溯**：清理记录（时间 / 释放空间 / 清除数量 / 触发原因），以及「上次清理清单」逐条列出删掉的文件名、大小、原路径；另有 `--dry-run` 只列不删
-- **失败会说清楚**：区分「权限被拒 / 被占用 / 被安全软件拦截」，识别 360、火绒、腾讯管家、Defender 并给出对策，连续无进展会自动暂停而不是空转
-- **可选 SYSTEM 权限清理**：被安全软件拦截普通进程删除时，用一次性 SYSTEM 计划任务完成删除（见下文）
-- **PS 风格自绘界面**：深灰面板、1px 直角细边框、无阴影，288px 窄面板，控件全部自绘，不依赖任何第三方 UI 库
-- **真正绿色**：不写程序目录、不装服务，配置与日志放在 `%APPDATA%\BinTimer`
+Windows 的回收站只在你手动点「清空」时才清。于是 C 盘被几十万个临时文件慢慢吃掉，等发现时已经晚了。
 
-![清理记录](清理记录预览.png)
+市面上的清理软件大多走另一条路：装服务、驻后台、扫全盘、弹广告、顺手再来个"深度优化"。你只想让回收站别堆积，却换来一个更难伺候的东西。
 
-## 快速开始
+BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔，然后继续在托盘里安静待着。**
 
-### 方式一：直接用（推荐）
+- 一个 exe，双击即用，删除即卸载
+- 空闲时几乎不占内存（巡检结束后主动归还工作集，实测可回落至 0.2 MB）
+- **不联网**：代码里没有任何网络请求，可自行 `grep -r "Http\|Socket"` 验证
+- 不读你的文件内容，只读回收站自身的元数据
 
-1. 到 [Releases](../../releases/latest) 下载最新 `BinTimer_vX.Y.Z.zip`，解压到任意目录
-   当前版本直链：[BinTimer_v1.3.0.0.zip](https://github.com/zaowuhub/BinTimer/releases/download/v1.3.0/BinTimer_v1.3.0.0.zip)
+## 截图
+
+<table>
+<tr>
+<td width="50%"><img src="界面预览.png" alt="设置界面" /></td>
+<td width="50%"><img src="清理记录预览.png" alt="清理记录" /></td>
+</tr>
+<tr>
+<td align="center"><sub>设置面板 · 288px 宽，PS 风格自绘</sub></td>
+<td align="center"><sub>清理记录 · 时间 / 释放空间 / 数量 / 触发原因</sub></td>
+</tr>
+</table>
+
+## 它能做什么
+
+| 能力 | 说明 |
+| --- | --- |
+| 三条规则，独立开关 | 占用容量 ≥ X MB、项目数 ≥ Y、距上次清理 ≥ Z 小时，任一满足即触发 |
+| 极低开销 | 不轮询遍历回收站，先比对 `$Recycle.Bin\<SID>` 目录时间戳，确认有变化才做统计 |
+| 防误删 | 「保护最近 N 小时内删除的文件」，清理前逐条读真实删除时间，落在保护期的整条跳过 |
+| 可追溯 | 清理记录 + 上次清理清单（文件名、大小、原路径），另有 `--dry-run` 只列不删 |
+| 失败会说清楚 | 区分「权限被拒 / 被占用 / 被安全软件拦截」，识别 360、火绒、腾讯管家、Defender 并给出对策 |
+| 可选 SYSTEM 通道 | 被安全软件拦截普通进程删除时，用一次性 SYSTEM 计划任务完成删除 |
+| 真正绿色 | 不写程序目录、不装服务，配置与日志放在 `%APPDATA%\BinTimer` |
+| 单实例 | 重复启动直接退出，不会出现两个托盘图标 |
+
+## 三步开始
+
+1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.3.0.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.3.0/BinTimer_v1.3.0.0.zip)）
 2. 双击 `BinTimer.exe`，托盘出现青色垃圾桶图标即已运行
 3. 右键托盘图标 → **设置…** → 调整规则 → **保存**
 
-需要 .NET Framework 4.x（Win8/10/11 自带；Win7 需先安装）。
+系统要求：Windows 10 / 11（Win8.1 亦可；Win7 需先安装 .NET Framework 4.x）。**不需要 .NET SDK、不需要安装程序、不写注册表。**
 
-### 方式二：从源码编译
+## 从源码编译
 
-只要系统里有 .NET Framework 4.x（`csc.exe` 随系统自带，**不需要 .NET SDK、不需要 Visual Studio**）：
+只要系统里有 .NET Framework 4.x（`csc.exe` 随系统自带）：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-脚本会先调用 `make-icons.ps1` 生成图标（图形逻辑在 `tools\LogoGen.cs`），再用 `csc.exe` 编译出 `BinTimer.exe`。
+脚本会先调用 `make-icons.ps1` 生成图标（图形逻辑在 `tools\LogoGen.cs`），再编译出 `BinTimer.exe`。
 
 ## 命令行参数
 
@@ -51,7 +94,37 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 | `--sysclean [小时]` | 管理员中间层：注册并运行一次 SYSTEM 计划任务 |
 | `--sysclean-worker [小时]` | SYSTEM 侧实际执行删除（由计划任务调用，不建议手动运行） |
 
+## 配置说明
+
+`%APPDATA%\BinTimer\config.ini`，纯文本，可手工编辑，保存后下一轮巡检生效：
+
+```ini
+[General]
+Enabled=1          ; 自动清理总开关
+Interval=60        ; 巡检间隔（秒）
+Notify=1           ; 清理后气泡提示
+SystemMode=0       ; 1 = 以 SYSTEM 权限清理（每次弹 UAC）
+
+[Rules]
+Rule_Size=1        ; 容量规则开关
+Size_MB=1024       ; 阈值（MB）
+Rule_Count=1       ; 数量规则开关
+Count=1000         ; 阈值（项）
+Rule_Time=1        ; 时间规则开关
+Hours=168          ; 阈值（小时）
+
+[Safety]
+Keep_Recent=1      ; 保护最近删除
+Keep_Hours=2       ; 保护时长（小时）
+
+[State]
+Last_Clean=...     ; 上次清理时间（程序自动写入）
+```
+
 ## 为什么需要 SYSTEM 权限通道
+
+<details>
+<summary>展开：安全软件拦截回收站删除的原理与对策</summary>
 
 部分安全软件（实测 360 的主动防御 + 文件过滤驱动）会按**进程信任度**拦截对 `$Recycle.Bin` 的删除：普通进程、管理员进程，甚至 Windows 自己的 `SHEmptyRecycleBin` 都会拿到「拒绝访问」，只有 SYSTEM 身份放行。
 
@@ -64,11 +137,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 代价是每次清理要确认一次 UAC；取消授权会记一条失败并退避 30 分钟，不会反复弹。
 
+</details>
+
 ## 目录结构
+
+<details>
+<summary>展开：源码结构（C# 5，单文件单职责）</summary>
 
 ```
 BinTimer/
-├─ src/                  # 程序源码（C# 5，单文件单职责）
+├─ src/
 │  ├─ Program.cs         # 入口 + 命令行分发 + 单实例
 │  ├─ TrayContext.cs     # 托盘、巡检定时器、触发判定、清理流程编排
 │  ├─ RecycleBin.cs      # 回收站查询 / 删除 / 保护期 / 清单
@@ -81,43 +159,52 @@ BinTimer/
 │  ├─ AutoStart.cs       # 开机启动（HKCU Run）
 │  ├─ app.manifest       # DPI 感知 / 请求管理员权限
 │  └─ app.config         # 运行时配置（工作站 GC、非并发 GC）
-├─ tools/LogoGen.cs      # 图标生成器（3 种图案 + 多尺寸 ICO + 对比图）
+├─ tools/LogoGen.cs      # 图标生成器（多尺寸 ICO + 对比图）
+├─ assets/               # README 用的 SVG 徽章
 ├─ build.ps1             # 一键编译
 ├─ make-icons.ps1        # 生成图标
 ├─ 使用说明.md            # 详细使用文档（含失败排查）
 └─ LICENSE
 ```
 
-## 配置文件
+</details>
 
-`%APPDATA%\BinTimer\config.ini`（纯文本，可手工编辑，保存后下一轮生效）：
+## 常见问题
 
-```ini
-[General]
-Enabled=1            ; 自动清理总开关
-Interval=60          ; 巡检间隔（秒）
-Notify=1             ; 清理后气泡提示
-SystemMode=0         ; 1 = 以 SYSTEM 权限清理（每次弹 UAC）
-[Rules]
-Rule_Size=1          ; 容量规则开关
-Size_MB=1024         ; 阈值（MB）
-Rule_Count=1         ; 数量规则开关
-Count=1000           ; 阈值（项）
-Rule_Time=1          ; 时间规则开关
-Hours=168            ; 阈值（小时）
-[Safety]
-Keep_Recent=1        ; 保护最近删除
-Keep_Hours=2         ; 保护时长（小时）
-[State]
-Last_Clean=...
-```
+**会不会误删还要用的文件？**
+不会自动删「刚删掉的」。默认保护最近 2 小时内删除的条目，保护期可调；清理前逐条读 `$I` 元数据里的真实删除时间，落在保护期内的整条跳过。
+
+**会不会偷偷联网、上传数据？**
+不会。全部源码都在 `src/` 里，一个网络调用都没有，可以自己搜。
+
+**它读我的文件内容吗？**
+不读。只读回收站目录里的元数据（删除时间、原路径、大小、文件名），不打开文件本体。
+
+**为什么有时清理失败？**
+常见三类：权限被拒、文件仍被占用、被安全软件拦截。程序会写明是哪种，并给出对策（见上文 SYSTEM 通道）。一直没进展会自动暂停，不会空转刷日志。
+
+**移动了 exe 位置要重新配置吗？**
+配置存在 `%APPDATA%\BinTimer`，跟着用户走，移动 exe 不受影响；但「开机自动启动」的路径会失效，需要重新勾选一次。
 
 ## 已知限制
 
 - 只处理本机可访问驱动器上的 `$Recycle.Bin`；被独占占用的文件会跳过，重启后一般可清
 - 需要更高权限才能删除的条目会被跳过而不是提权（除非开启 SYSTEM 模式）
 - 保护期依赖回收站自身的 `$I` 元数据；缺少 `$I` 配对的「半删」残留读不到删除时间，按可清理处理
-- 移动 exe 位置后需要重新勾选一次「开机自动启动」
+
+## 更新日志
+
+- **v1.3.0** — 首个开源版本：三条规则、保护期、清理清单、`--dry-run`、SYSTEM 通道、自绘界面
+
+## 关于作者
+
+BinTimer 是 **[造物hub](https://zaowuhub.com)** 出品的小工具之一。
+
+造物hub 是一款 Windows 桌面整理面板：把散落的桌面图标收进分组、贴边自动隐藏、需要时碰一下屏幕边缘就呼出，还带一个会自动校验 SHA256 的应用市场。同样不装服务、不加载驱动、数据只留本机。
+
+- 🌐 官网：**[zaowuhub.com](https://zaowuhub.com)**
+- 🧰 如果你也受够了乱糟糟的桌面：**[去看看造物hub](https://zaowuhub.com)**
+- 💬 用着有问题、想要新功能：提 [Issue](../../issues) 就行
 
 ## 免责声明
 
@@ -125,4 +212,4 @@ Last_Clean=...
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © 2026 [zaowuhub](https://zaowuhub.com)
