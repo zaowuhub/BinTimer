@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/logo.png" width="86" alt="BinTimer icon" />
 
-  <h1>BinTimer</h1>
+  <h1>BinTimer · Recycle Bin Scheduled Cleaner</h1>
 
   <b>Auto-empty the Recycle Bin on schedule, quietly living in the system tray.</b>
 
@@ -19,6 +19,12 @@
 
 ---
 
+## Overview
+
+**BinTimer** is a lightweight utility that stays in the Windows system tray and auto-empties the Recycle Bin on your own rules. It cleans when a rule is met, logs every pass, and stays quiet in the tray afterward — no ads, no full-disk scan, no background service.
+
+It targets two common pains: the Recycle Bin piling up with temp files, installers and discarded documents that quietly eat the C: drive; and not wanting to install a heavy, resident cleanup suite just to empty the bin. BinTimer focuses on the Recycle Bin only: you set the rules, and every clean is traceable.
+
 ## Why BinTimer
 
 Windows only empties the Recycle Bin when you do it by hand. Tens of thousands of temporary files slowly eat away the C: drive, and by the time you notice, it's already too late.
@@ -27,10 +33,13 @@ Most cleanup tools go the other way: install a service, stay resident, scan the 
 
 BinTimer does one thing only: **watch the Recycle Bin, clean when a rule is met, log it, then stay quiet in the tray.**
 
-- One executable, run by double-click, uninstall by deleting the file
-- Barely any memory at idle; the working set is released after each pass (measured down to 0.2 MB)
-- **No network** except the update check — you can verify with `grep -r "Http\|Socket"`
-- It never reads your file contents, only the Recycle Bin's own metadata
+- **Three independent rules**: size ≥ X MB, items ≥ Y, age ≥ Z hours; any one triggers a clean
+- **Undo protection**: items deleted within the last N hours are skipped; real deletion time is read from `$I` metadata before each clean
+- **Traceable history**: space freed, items removed and the triggered rule are logged, with a last-clean list available
+- **Truly portable**: one executable, double-click to run, uninstall by deleting the file; no writes to the program folder, no service; config and logs in `%APPDATA%\BinTimer`
+- **Tiny idle footprint**: the working set is released after each pass (measured down to 0.2 MB)
+- **Offline by default**: no network except the update check — verify with `grep -r "Http\|Socket"`; it never reads file contents, only Recycle Bin metadata
+- **Nine UI languages**: switch Chinese, English, Japanese, Korean, Portuguese, Spanish, French, Italian and Russian; the choice is remembered
 
 ## Screenshots
 
