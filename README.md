@@ -1,39 +1,25 @@
 <div align="center">
   <img src="assets/logo.png" width="86" alt="BinTimer 图标" />
-</div>
 
-<h1 align="center">BinTimer</h1>
+  <h1>BinTimer</h1>
 
-<p align="center">
   <b>回收站到点就清，安安静静待在托盘里。</b><br />
-  容量、数量、时间三条规则任一满足即自动清空，单文件约 233 KB，空闲内存约 0.2 MB，不装服务、不写注册表，只在自己查更新时联网。
-</p>
+  Auto-empty the Recycle Bin on schedule, quietly living in the system tray.
 
-<p align="center">
-  <b>Auto-empty the Recycle Bin on schedule, quietly living in the system tray.</b><br />
-  Three independent rules (size / item count / age) trigger a clean; single-file, ~233 KB, ~0.2 MB idle memory, no service, no registry writes, bilingual UI.
-</p>
+  <p>
+    <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-Windows-000000?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" /></a>
+    <a href="docs/使用说明.md"><img src="https://img.shields.io/badge/Docs-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E-1E90FF?style=for-the-badge" alt="使用文档" /></a>
+    <a href="https://zaowuhub.com"><img src="https://img.shields.io/badge/Website-zaowuhub.com-1E90FF?style=for-the-badge" alt="官网 zaowuhub.com" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge" alt="License MIT" /></a>
+  </p>
 
-<p align="center">
-  语言 / Language：<b>中文</b> · <a href="#english-overview">English</a>
-</p>
+  <p>
+    <b>简体中文</b> ·
+    <a href="#english-overview">English</a>
+  </p>
 
-<p align="center">
-  <a href="../../releases/latest"><img src="assets/badge-release.svg" alt="最新版本" /></a>
-  <img src="assets/badge-windows.svg" alt="Windows 10 / 11" />
-  <img src="assets/badge-size.svg" alt="206 KB 免安装" />
-  <img src="assets/badge-dotnet.svg" alt=".NET Framework 4.x" />
-  <a href="LICENSE"><img src="assets/badge-license.svg" alt="MIT License" /></a>
-</p>
-
-<p align="center">
-  <a href="../../releases/latest"><b>⬇ 下载</b></a> &nbsp;·&nbsp;
-  <a href="docs/使用说明.md">使用文档</a> &nbsp;·&nbsp;
-  <a href="../../issues">反馈问题</a> &nbsp;·&nbsp;
-  <a href="https://zaowuhub.com">官网 zaowuhub.com</a>
-</p>
-
-<p align="center"><sub>由 <a href="https://zaowuhub.com">造物hub</a> 出品 · 与 <a href="https://zaowuhub.com">桌面整理面板</a> 同一作者</sub></p>
+  <sub>由 <a href="https://zaowuhub.com">造物hub</a> 出品 · 与 <a href="https://zaowuhub.com">桌面整理面板</a> 同一作者</sub>
+</div>
 
 ---
 
@@ -252,7 +238,7 @@ BinTimer/
 │  ├─ logo.png             # README 顶部 LOGO
 │  ├─ screenshot-*.png     # 设置界面 / 清理记录截图
 │  ├─ icon-compare.png     # 三套图标方案对比
-│  └─ badge-*.svg          # 5 枚自绘徽章
+│  └─ badge-*.svg          # 早期自绘徽章（README 现用 shields.io 在线徽章，此为留存）
 ├─ docs/
 │  └─ 使用说明.md           # 详细使用文档（含失败排查）
 ├─ build.ps1               # 一键编译（src → BinTimer.exe）
