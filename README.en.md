@@ -1,0 +1,288 @@
+<div align="center">
+  <img src="assets/logo.png" width="86" alt="BinTimer icon" />
+
+  <h1>BinTimer</h1>
+
+  <b>Auto-empty the Recycle Bin on schedule, quietly living in the system tray.</b>
+
+  <p>
+    <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-Windows-000000?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" /></a>
+    <a href="docs/使用说明.md"><img src="https://img.shields.io/badge/Docs-Manual-1E90FF?style=for-the-badge" alt="Documentation" /></a>
+    <a href="https://zaowuhub.com"><img src="https://img.shields.io/badge/Website-zaowuhub.com-1E90FF?style=for-the-badge" alt="Website zaowuhub.com" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge" alt="License MIT" /></a>
+  </p>
+
+  <p>
+    <b>English</b> ·
+    <a href="README.md">简体中文</a> ·
+    <a href="README.ja.md">日本語</a> ·
+    <a href="README.ko.md">한국어</a> ·
+    <a href="README.pt.md">Português</a> ·
+    <a href="README.es.md">Español</a> ·
+    <a href="README.fr.md">Français</a> ·
+    <a href="README.it.md">Italiano</a> ·
+    <a href="README.ru.md">Русский</a>
+  </p>
+
+  <sub>Made by <a href="https://zaowuhub.com">zaowuhub</a> · same author as the desktop organizer panel</sub>
+</div>
+
+---
+
+## Why BinTimer
+
+Windows only empties the Recycle Bin when you do it by hand. Tens of thousands of temporary files slowly eat away the C: drive, and by the time you notice, it's already too late.
+
+Most cleanup tools go the other way: install a service, stay resident, scan the whole disk, pop ads, and throw in a "deep optimization" for good measure. You just wanted the Recycle Bin to stop piling up — and got something even harder to keep happy.
+
+BinTimer does one thing only: **watch the Recycle Bin, clean when a rule is met, log it, then stay quiet in the tray.**
+
+- One executable, run by double-click, uninstall by deleting the file
+- Barely any memory at idle; the working set is released after each pass (measured down to 0.2 MB)
+- **No network** except the update check — you can verify with `grep -r "Http\|Socket"`
+- It never reads your file contents, only the Recycle Bin's own metadata
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="assets/screenshot-settings-en.png" alt="Settings (English)" /></td>
+<td width="50%"><img src="assets/screenshot-settings.png" alt="Settings (Chinese)" /></td>
+</tr>
+<tr>
+<td align="center"><sub>Settings panel · English UI</sub></td>
+<td align="center"><sub>Settings panel · Chinese UI</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/screenshot-history-en.png" alt="History (English)" /></td>
+<td width="50%"><img src="assets/screenshot-history.png" alt="History (Chinese)" /></td>
+</tr>
+<tr>
+<td align="center"><sub>Clean history · English UI</sub></td>
+<td align="center"><sub>Clean history · Chinese UI</sub></td>
+</tr>
+</table>
+
+## What it does
+
+| Capability | Details |
+| --- | --- |
+| Three independent rules | Size ≥ X MB, items ≥ Y, age ≥ Z hours since last clean; any one triggers a clean |
+| Tiny footprint | Doesn't poll the whole Recycle Bin; compares `$Recycle.Bin\<SID>` timestamps first, counts only when something changed |
+| Undo protection | Items deleted within the last N hours are skipped; real deletion time is read from `$I` metadata before each clean |
+| Traceable | Clean history plus a last-clean list (name, size, original path); `--dry-run` lists without deleting |
+| Clear failure reports | Distinguishes permission denied / in use / blocked by security software (360, Huorong, Tencent PC Manager, Defender) with guidance |
+| Optional elevated clean | When a security tool blocks normal-process deletion, an elevated one-shot scheduled task performs the removal |
+| Truly portable | No writes to the program folder, no service; config and logs live in `%APPDATA%\BinTimer` |
+| Built-in update check | Right-click the tray icon to upgrade: multi-mirror download, SHA256 verification, self-replace and restart |
+| Single-click tray open | One click on the tray icon opens the panel; a minimize button tucks it away without losing input |
+| Nine UI languages | Switch between Chinese, English, Japanese, Korean, Portuguese, Spanish, French, Italian and Russian from the title-bar menu; the choice is remembered |
+| Single instance | Launching again simply exits; no duplicate tray icon |
+
+## Quick start
+
+1. Download `BinTimer_v1.6.0.0.zip` from [Releases](../../releases/latest), unzip anywhere ([direct link](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.0/BinTimer_v1.6.0.0.zip))
+2. Double-click `BinTimer.exe`; the cyan trash icon appears in the tray
+3. **Single-click** the tray icon (or right-click → **Settings**) to open the panel, adjust the rules, then **Save**
+
+When a new version appears, right-click the tray icon → **Check for updates…** to upgrade in one click.
+
+Requirements: Windows 10 / 11 (8.1 works; Win7 needs .NET Framework 4.x). No .NET SDK, no installer, no registry writes.
+
+## Build from source
+
+Only .NET Framework 4.x is required (`csc.exe` ships with Windows):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+The script first calls `make-icons.ps1` to generate the icons (drawing logic in `tools\LogoGen.cs`), then compiles `BinTimer.exe`.
+
+## Command-line arguments
+
+| Argument | Purpose |
+| --- | --- |
+| (none) | Normal start, resident in tray; single instance (Mutex), relaunch exits directly |
+| `--dry-run [hours]` | Dry run: list what would be cleaned without deleting anything |
+| `--sysclean [hours]` | Elevated middle layer: registers and runs a one-shot SYSTEM task |
+| `--sysclean-worker [hours]` | SYSTEM-side actual deletion (called by the task, not meant to be run manually) |
+| `--update-check` | Check for a new version only, no windows; result written to `%APPDATA%\BinTimer\update-check.txt` |
+| `--update-apply` | Silent update: download → verify → replace → restart, suitable for scheduled batch upgrades |
+
+## Configuration
+
+`%APPDATA%\BinTimer\config.ini` is plain text and can be edited by hand; changes take effect on the next pass:
+
+```ini
+[General]
+Enabled=1          ; auto clean master switch
+Interval=60        ; check interval (seconds)
+Notify=1           ; balloon notification after cleaning
+SystemMode=0       ; 1 = clean as administrator (one elevation prompt each time)
+Auto_Update=1      ; 1 = silently check for updates once a day; 0 = stay fully offline
+Language=zh        ; UI language: zh / en / ja / ko / pt / es / fr / it / ru (also switchable from the title-bar menu)
+
+[Rules]
+Rule_Size=1        ; size rule on/off
+Size_MB=1024       ; threshold (MB)
+Rule_Count=1       ; count rule on/off
+Count=1000         ; threshold (items)
+Rule_Time=1        ; time rule on/off
+Hours=168          ; threshold (hours)
+
+[Safety]
+Keep_Recent=1      ; protect recently deleted
+Keep_Hours=2       ; protection window (hours)
+
+[State]
+Last_Clean=...     ; last clean time (written by the app)
+Last_Update_Check=... ; last update-check time (written by the app)
+```
+
+## How the online update works
+
+No server, no installer — just a `version.json` in the repo and a small self-writing `.cmd`.
+
+<details>
+<summary>Expand: check → download → verify → self-replace flow</summary>
+
+1. **Manifest lookup** — four URLs are tried in order; the first that responds is the manifest source
+   - `https://zaowuhub.com/bintimer/version.json` (website, fastest in China)
+   - `https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json` (jsDelivr)
+   - `https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json` (jsDelivr backup node)
+   - `https://raw.githubusercontent.com/zaowuhub/BinTimer/main/version.json` (GitHub origin)
+2. **Version compare** — a new version exists only when the manifest `version` is greater than `AssemblyVersion`; otherwise one request and done
+3. **Download** — the manifest `urls` are tried one by one; stop at the first success
+4. **Verify** — SHA256 of the downloaded file is compared with the manifest `sha256`; a mismatch discards it (anti-hijack, partial download)
+5. **Self-replace** — the new exe is written to `%TEMP%`, and a `.cmd` is generated: wait 4 s → `move /y` over the old exe (up to 10 retries) → restart → self-delete. A single-file app with no installer; this is the most robust "swap itself" path
+6. **Fail silently** — network down, 404, verification failure: only a log entry, no file changed
+
+The `version.json` (auto-generated by `release.ps1`, do not hand-edit) looks like:
+
+```json
+{
+  "version": "1.6.0",
+  "date": "2026-12-11",
+  "size": 285184,
+  "sha256": "10545716…",
+  "notes": "What's new, shown in the update dialog",
+  "urls": [
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+  ]
+}
+```
+
+> The mirror holds `BinTimer.bin`: jsDelivr rejects `.exe`, so the same binary uses a different extension; SHA256 verification confirms identical content.
+
+Want it offline? Set `Auto_Update=0` in `config.ini`, or block `BinTimer.exe` in the firewall. Update checks are always silent; failures show no prompt and don't affect cleaning.
+
+</details>
+
+## Why an elevated-clean channel exists
+
+<details>
+<summary>Expand: how security software blocks Recycle Bin deletion, and the workaround</summary>
+
+Some security products (tested: 360 proactive defense + file filter driver) block deletion from `$Recycle.Bin` based on **process trust level**: normal processes, elevated processes, even Windows' own `SHEmptyRecycleBin` get "Access denied"; only the SYSTEM identity passes.
+
+This project's approach (`src\SystemClean.cs`):
+
+1. A normal process launches `BinTimer.exe --sysclean` via `runas`
+2. The elevated process registers a **one-shot** SYSTEM task with `schtasks`, action `"BinTimer.exe" --sysclean-worker <hours>`
+3. The SYSTEM worker calls the same `RecycleBin.EmptySilent()` to actually delete, and writes the result to a temp file
+4. The scheduled task is unregistered immediately afterward; no script, no leftover task
+
+The cost is one UAC confirmation per clean. Cancelling the elevation logs a failure and backs off for 30 minutes, instead of nagging repeatedly.
+
+</details>
+
+## Repository layout
+
+<details>
+<summary>Expand: repo structure (C#, one file per responsibility)</summary>
+
+```
+BinTimer/
+├─ src/                    # all source, one file per responsibility
+│  ├─ Program.cs           # entry + command-line dispatch + single instance
+│  ├─ TrayContext.cs       # tray, check timer, trigger rules, clean flow
+│  ├─ RecycleBin.cs        # recycle bin query / delete / protection window / list
+│  ├─ SystemClean.cs       # SYSTEM channel (runas → schtasks → worker)
+│  ├─ Update.cs            # online update (manifest, mirrors, SHA256, self-replace)
+│  ├─ SettingsForm.cs      # settings panel (288px)
+│  ├─ HistoryForm.cs       # clean history window
+│  ├─ Ui.cs                # PS-style palette and all owner-drawn controls
+│  ├─ Config.cs            # config.ini read/write
+│  ├─ History.cs           # history.log read/write
+│  ├─ AutoStart.cs         # start with Windows (HKCU Run)
+│  ├─ Lang.cs              # nine-language UI string table
+│  ├─ AssemblyInfo.cs      # version / assembly info
+│  ├─ app.manifest         # DPI awareness / requested elevation
+│  └─ app.config           # runtime config (workstation GC, non-concurrent GC)
+├─ tools/LogoGen.cs        # icon generator (multi-size ICO + compare sheet)
+├─ assets/                 # static assets referenced by the repo
+├─ docs/
+│  └─ 使用说明.md           # detailed manual (troubleshooting included; Chinese)
+├─ build.ps1               # one-click build (src → BinTimer.exe)
+├─ release.ps1             # one-click release (bump version → build → dist/zip → version.json)
+├─ make-icons.ps1          # generate icons (calls tools/LogoGen.cs)
+├─ version.json            # update manifest (auto-generated by release.ps1)
+├─ build/                  # build intermediates — not committed
+├─ dist/                   # release artifacts — not committed
+└─ LICENSE
+```
+
+`promo/` (promo cards and copy) stays local only and is excluded in `.gitignore`.
+
+</details>
+
+## FAQ
+
+**Could it delete files I still need?**
+Items just deleted are not removed automatically. The last 2 hours are protected by default; the window is adjustable. Before cleaning, each item's real deletion time is read from `$I` metadata, and anything inside the window is skipped.
+
+**Does it phone home or upload data?**
+Nothing is uploaded: the only network action is the update check (fetching a few-hundred-byte `version.json`, then downloading the new exe on demand). No telemetry, no user data. Think of it as "opening one webpage in a browser"; `Auto_Update=0` in `config.ini` turns it off completely.
+
+**Does it read my file contents?**
+No. It only reads metadata in the recycle bin folder (deletion time, original path, size, file name); it never opens the file itself.
+
+**Why does a clean sometimes fail?**
+Three common causes: permission denied, file still in use, blocked by security software. The app states which one and gives guidance (see the elevated-clean channel above). If nothing progresses, it pauses automatically instead of spinning and logging.
+
+**Do I need to reconfigure after moving the exe?**
+Config lives in `%APPDATA%\BinTimer` and follows the user; moving the exe doesn't affect it. The "start with Windows" shortcut does break and needs to be ticked again.
+
+## Known limitations
+
+- Only handles `$Recycle.Bin` on locally accessible drives; exclusively locked files are skipped and usually clean after a reboot
+- Items needing higher privileges are skipped rather than elevated (unless administrator mode is on)
+- The protection window relies on the bin's own `$I` metadata; "half-deleted" leftovers without an `$I` pair have no readable deletion time and are treated as cleanable
+
+## Changelog
+
+- **v1.6.0** — Added 8 UI languages (Japanese, Korean, Portuguese, Spanish, French, Italian, Russian); title-bar language menu; README split into per-language files
+- **v1.5.1** — Panel polish: interval label aligned left; hidden the UAC hint and bottom status bar; renamed "clean as SYSTEM" to "clean as administrator"; save shows a toast without closing/minimizing
+- **v1.5.0** — Interaction and language: single-click tray open; minimize button in the title bar; bilingual UI with one-click switch, history redrawn in the current language, old records recognized automatically
+- **v1.4.0** — Online update: multi-mirror manifest, SHA256 verification, `.cmd` self-replace restart; added `--update-check` / `--update-apply`
+- **v1.3.0** — First open-source release: three rules, protection window, clean list, `--dry-run`, elevated channel, owner-drawn UI
+
+## About the author
+
+BinTimer is one of the small tools from **[zaowuhub](https://zaowuhub.com)**.
+
+zaowuhub is a Windows desktop organizer panel: group scattered desktop icons, auto-hide against the edge, summon it by touching the screen edge, with an app marketplace that verifies SHA256 automatically. No service, no driver, data stays local.
+
+- 🌐 Website: **[zaowuhub.com](https://zaowuhub.com)**
+- 🧰 Tired of a cluttered desktop: **[check out zaowuhub](https://zaowuhub.com)**
+- 💬 Issues or feature requests: open an [Issue](../../issues)
+
+## Disclaimer
+
+Emptying the Recycle Bin is **irreversible**. The app enables a 2-hour protection window by default and does not empty an existing bin on first run, but assess the risk yourself and back up important data first. The author is not liable for any data loss caused by using this software.
+
+## License
+
+[MIT](LICENSE) © 2026 [zaowuhub](https://zaowuhub.com)

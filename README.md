@@ -3,8 +3,7 @@
 
   <h1>BinTimer</h1>
 
-  <b>回收站到点就清，安安静静待在托盘里。</b><br />
-  Auto-empty the Recycle Bin on schedule, quietly living in the system tray.
+  <b>回收站到点就清，安安静静待在托盘里。</b>
 
   <p>
     <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-Windows-000000?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" /></a>
@@ -15,14 +14,14 @@
 
   <p>
     <b>简体中文</b> ·
-    <a href="#english-overview">English</a> ·
-    <span title="文档翻译待补充">日本語</span> ·
-    <span title="문서 번역 준비 중">한국어</span> ·
-    <span title="Tradução pendente">Português</span> ·
-    <span title="Traducción pendiente">Español</span> ·
-    <span title="Traduction en attente">Français</span> ·
-    <span title="Traduzione in sospeso">Italiano</span> ·
-    <span title="Перевод ожидается">Русский</span>
+    <a href="README.en.md">English</a> ·
+    <a href="README.ja.md">日本語</a> ·
+    <a href="README.ko.md">한국어</a> ·
+    <a href="README.pt.md">Português</a> ·
+    <a href="README.es.md">Español</a> ·
+    <a href="README.fr.md">Français</a> ·
+    <a href="README.it.md">Italiano</a> ·
+    <a href="README.ru.md">Русский</a>
   </p>
 
   <sub>由 <a href="https://zaowuhub.com">造物hub</a> 出品 · 与 <a href="https://zaowuhub.com">桌面整理面板</a> 同一作者</sub>
@@ -40,48 +39,29 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 
 - 一个 exe，双击即用，删除即卸载
 - 空闲时几乎不占内存（巡检结束后主动归还工作集，实测可回落至 0.2 MB）
-- **不联网**：代码里没有任何网络请求，可自行 `grep -r "Http\|Socket"` 验证
+- **不联网**：除「检查更新」外没有任何网络请求，可自行 `grep -r "Http\|Socket"` 验证
 - 不读你的文件内容，只读回收站自身的元数据
 
 ## 截图
 
 <table>
 <tr>
-<td width="50%"><img src="assets/screenshot-settings.png" alt="设置界面" /></td>
-<td width="50%"><img src="assets/screenshot-history.png" alt="清理记录" /></td>
+<td width="50%"><img src="assets/screenshot-settings.png" alt="设置界面（中文）" /></td>
+<td width="50%"><img src="assets/screenshot-settings-en.png" alt="Settings (English)" /></td>
 </tr>
 <tr>
-<td align="center"><sub>设置面板 · 288px 宽，PS 风格自绘</sub></td>
-<td align="center"><sub>清理记录 · 时间 / 释放空间 / 数量 / 触发原因</sub></td>
+<td align="center"><sub>设置面板 · 中文界面</sub></td>
+<td align="center"><sub>Settings panel · English UI</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/screenshot-history.png" alt="清理记录（中文）" /></td>
+<td width="50%"><img src="assets/screenshot-history-en.png" alt="History (English)" /></td>
+</tr>
+<tr>
+<td align="center"><sub>清理记录 · 中文界面</sub></td>
+<td align="center"><sub>Clean history · English UI</sub></td>
 </tr>
 </table>
-
-## English Overview <a id="english-overview"></a>
-
-**BinTimer** is a lightweight Windows tray utility that automatically empties the Recycle Bin once one of three rules is met: total size, item count, or age since the last clean. It stays out of the way — one executable, no installer, no Windows service, no registry writes.
-
-### Features
-
-- **Three independent rules** — size ≥ X MB, items ≥ Y, age ≥ Z hours; any one triggers a clean.
-- **Tiny footprint** — compares folder timestamps before counting; the working set is released after each pass.
-- **Undo protection** — items deleted within the last N hours are skipped after reading their real `$I` metadata.
-- **Traceable** — clean history plus a last-clean list (name, size, original path); `--dry-run` lists without deleting.
-- **Clear failure reports** — distinguishes permission denied / in use / blocked by security software (360, Huorong, Tencent PC Manager, Defender).
-- **Optional elevated clean** — if a security tool blocks normal-process deletion, an elevated one-shot scheduled task performs the removal.
-- **Green & portable** — config and logs live in `%APPDATA%\BinTimer`; delete the exe to uninstall.
-- **Built-in update check** — multi-mirror download, SHA256 verification, self-replace and restart.
-- **Bilingual UI** — toggle `EN / 中` from the title bar; the choice is remembered.
-- **Single instance** — launching again simply exits; no duplicate tray icon.
-
-### Quick start
-
-1. Download `BinTimer_v1.5.1.0.zip` from [Releases](../../releases/latest), unzip anywhere.
-2. Double-click `BinTimer.exe`; the cyan trash icon appears in the tray.
-3. **Single-click** the tray icon (or right-click → **Settings**) to open the panel, adjust the rules, then **Save**.
-
-Requirements: Windows 10 / 11 (8.1 works; Win7 needs .NET Framework 4.x). No SDK, no installer, no registry writes.
-
-> Detailed troubleshooting is in [使用说明.md](docs/使用说明.md) (Chinese).
 
 ## 它能做什么
 
@@ -96,12 +76,12 @@ Requirements: Windows 10 / 11 (8.1 works; Win7 needs .NET Framework 4.x). No SDK
 | 真正绿色 | 不写程序目录、不装服务，配置与日志放在 `%APPDATA%\BinTimer` |
 | 在线更新 | 右键托盘「检查更新」即可升级：多镜像下载 + SHA256 校验 + 自动替换重启，不用再去下载压缩包 |
 | 托盘单击即开 | 点一下托盘图标就弹出设置面板，再点一下变回前台；面板上有最小化按钮，收起来后输入不丢 |
-| 中英双语 | 标题栏右侧的 `EN / 中` 按钮一键切换界面语言，选择会记住；清理记录也按当前语言显示 |
+| 九种界面语言 | 标题栏语言菜单一键切换中 / 英 / 日 / 韩 / 葡 / 西 / 法 / 意 / 俄，选择会记住；清理记录也按当前语言显示 |
 | 单实例 | 重复启动直接退出，不会出现两个托盘图标 |
 
 ## 三步开始
 
-1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.5.1.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.5.1/BinTimer_v1.5.1.0.zip)）
+1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.6.0.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.0/BinTimer_v1.6.0.0.zip)）
 2. 双击 `BinTimer.exe`，托盘出现青色垃圾桶图标即已运行
 3. **单击**托盘图标（或右键 → **设置…**）打开设置面板 → 调整规则 → **保存**
 
@@ -141,7 +121,7 @@ Interval=60        ; 巡检间隔（秒）
 Notify=1           ; 清理后气泡提示
 SystemMode=0       ; 1 = 以管理员身份清理（每次弹一次授权）
 Auto_Update=1      ; 1 = 启动后每天静默检查一次新版本（0 = 完全不联网）
-Language=zh        ; 界面语言：zh = 中文，en = English（也可用标题栏的 EN/中 按钮切换）
+Language=zh        ; 界面语言：zh / en / ja / ko / pt / es / fr / it / ru（也可用标题栏语言菜单切换）
 
 [Rules]
 Rule_Size=1        ; 容量规则开关
@@ -182,14 +162,14 @@ Last_Update_Check=... ; 上次检查更新的时间（程序自动写入）
 
 ```json
 {
-  "version": "1.5.0",
-  "date": "2026-12-10",
-  "size": 233472,
-  "sha256": "8c82c576…",
+  "version": "1.6.0",
+  "date": "2026-12-11",
+  "size": 285184,
+  "sha256": "10545716…",
   "notes": "本次更新说明，会显示在弹窗里",
   "urls": [
-    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.5.0/dist/BinTimer.bin",
-    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.5.0/dist/BinTimer.bin"
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
   ]
 }
 ```
@@ -200,7 +180,7 @@ Last_Update_Check=... ; 上次检查更新的时间（程序自动写入）
 
 </details>
 
-## 为什么需要 SYSTEM 权限通道
+## 为什么需要管理员权限通道
 
 <details>
 <summary>展开：安全软件拦截回收站删除的原理与对策</summary>
@@ -221,7 +201,7 @@ Last_Update_Check=... ; 上次检查更新的时间（程序自动写入）
 ## 目录结构
 
 <details>
-<summary>展开：仓库结构（C# 5，单文件单职责）</summary>
+<summary>展开：仓库结构（C#，单文件单职责）</summary>
 
 ```
 BinTimer/
@@ -237,15 +217,12 @@ BinTimer/
 │  ├─ Config.cs            # config.ini 读写
 │  ├─ History.cs           # history.log 读写
 │  ├─ AutoStart.cs         # 开机启动（HKCU Run）
+│  ├─ Lang.cs              # 九种界面语言文案表
 │  ├─ AssemblyInfo.cs      # 版本号 / 程序集信息
 │  ├─ app.manifest         # DPI 感知 / 请求管理员权限
 │  └─ app.config           # 运行时配置（工作站 GC、非并发 GC）
 ├─ tools/LogoGen.cs        # 图标生成器（多尺寸 ICO + 对比图）
 ├─ assets/                 # 仓库内引用的静态资源
-│  ├─ logo.png             # README 顶部 LOGO
-│  ├─ screenshot-*.png     # 设置界面 / 清理记录截图
-│  ├─ icon-compare.png     # 三套图标方案对比
-│  └─ badge-*.svg          # 早期自绘徽章（README 现用 shields.io 在线徽章，此为留存）
 ├─ docs/
 │  └─ 使用说明.md           # 详细使用文档（含失败排查）
 ├─ build.ps1               # 一键编译（src → BinTimer.exe）
@@ -273,7 +250,7 @@ BinTimer/
 不读。只读回收站目录里的元数据（删除时间、原路径、大小、文件名），不打开文件本体。
 
 **为什么有时清理失败？**
-常见三类：权限被拒、文件仍被占用、被安全软件拦截。程序会写明是哪种，并给出对策（见上文 SYSTEM 通道）。一直没进展会自动暂停，不会空转刷日志。
+常见三类：权限被拒、文件仍被占用、被安全软件拦截。程序会写明是哪种，并给出对策（见上文管理员权限通道）。一直没进展会自动暂停，不会空转刷日志。
 
 **移动了 exe 位置要重新配置吗？**
 配置存在 `%APPDATA%\BinTimer`，跟着用户走，移动 exe 不受影响；但「开机自动启动」的路径会失效，需要重新勾选一次。
@@ -281,15 +258,16 @@ BinTimer/
 ## 已知限制
 
 - 只处理本机可访问驱动器上的 `$Recycle.Bin`；被独占占用的文件会跳过，重启后一般可清
-- 需要更高权限才能删除的条目会被跳过而不是提权（除非开启 SYSTEM 模式）
+- 需要更高权限才能删除的条目会被跳过而不是提权（除非开启管理员模式）
 - 保护期依赖回收站自身的 `$I` 元数据；缺少 `$I` 配对的「半删」残留读不到删除时间，按可清理处理
 
 ## 更新日志
 
+- **v1.6.0** — 新增 8 种界面语言（日 / 韩 / 葡 / 西 / 法 / 意 / 俄），标题栏语言菜单一键切换；README 按语言拆分为独立文档
 - **v1.5.1** — 设置面板微调：检查间隔标签与上方文字左对齐；隐藏「需 UAC」小字与底部状态栏；「以 SYSTEM 权限清理」更名为「以管理员身份清理」；保存后底部轻提示「保存成功」，不再关闭/最小化窗口
-- **v1.5.0** — 交互与语言：托盘图标单击即打开面板；标题栏新增最小化按钮（收进托盘、输入不丢）；新增中英双语界面（标题栏 `EN / 中` 一键切换，清理记录按当前语言重绘，旧记录自动识别）
+- **v1.5.0** — 交互与语言：托盘图标单击即打开面板；标题栏新增最小化按钮（收进托盘、输入不丢）；新增中英双语界面（标题栏一键切换，清理记录按当前语言重绘，旧记录自动识别）
 - **v1.4.0** — 在线更新：多镜像清单、SHA256 校验、`.cmd` 自替换重启；新增 `--update-check` / `--update-apply`
-- **v1.3.0** — 首个开源版本：三条规则、保护期、清理清单、`--dry-run`、SYSTEM 通道、自绘界面
+- **v1.3.0** — 首个开源版本：三条规则、保护期、清理清单、`--dry-run`、管理员通道、自绘界面
 
 ## 关于作者
 
