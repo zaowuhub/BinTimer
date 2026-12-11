@@ -141,10 +141,32 @@ namespace BinTimer
             Hide();
         }
 
-        /// <summary>语言按钮：切换语言 → 写回配置 → 通知所有窗口换文案。</summary>
+        /// <summary>语言按钮：弹出多语言菜单，选择后写回配置并通知所有窗口换文案。</summary>
         protected virtual void OnLanguageClicked()
         {
-            string code = Lang.Toggle();
+            ContextMenuStrip menu = new ContextMenuStrip();
+            menu.BackColor = Ui.FormBg;
+            menu.ForeColor = Ui.TextStrong;
+            menu.ShowImageMargin = false;
+
+            for (int i = 0; i < Lang.Codes.Length; i++)
+            {
+                int idx = i;
+                ToolStripMenuItem mi = new ToolStripMenuItem(Lang.Names[i]);
+                mi.Checked = Lang.Code == Lang.Codes[idx];
+                mi.ForeColor = Ui.TextStrong;
+                mi.Click += delegate { ChooseLanguage(Lang.Codes[idx]); };
+                menu.Items.Add(mi);
+            }
+
+            Control anchor = Bar.LangButton;
+            Point p = anchor.PointToScreen(new Point(0, anchor.Height));
+            menu.Show(p);
+        }
+
+        private void ChooseLanguage(string code)
+        {
+            Lang.SetAndNotify(code);
             Config.SaveLanguage(code);
             Bar.SyncLanguage();
         }
@@ -204,6 +226,9 @@ namespace BinTimer
         private readonly PsCloseButton _close;
         private readonly PsMinButton _min;
         private readonly PsLangButton _lang;
+
+        /// <summary>供弹窗定位语言菜单用。</summary>
+        public Control LangButton { get { return _lang; } }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool ReleaseCapture();

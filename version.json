@@ -1,13 +1,13 @@
 {
-    "version":  "1.5.1",
-    "date":  "2026-12-10",
-    "size":  232960,
-    "sha256":  "3581da178ebc03f6b4d7eaadc876c3bb6433746d24d97f185978710895312f8b",
-    "notes":  "设置面板微调：检查间隔标签左对齐；隐藏底部状态栏与需 UAC 提示；清理项更名为以管理员身份清理；保存后轻提示保存成功，不关窗不最小化。UI polish: aligned interval label, hidden status bar/UAC hint, renamed elevated-clean option, save toast without closing.",
+    "version":  "1.6.0",
+    "date":  "2026-12-11",
+    "size":  285184,
+    "sha256":  "1054571690a0633601b3312f001225f0216712f4ebb9aac34cd24092df4ccc84",
+    "notes":  "新增 8 种界面语言（日语、韩语、葡萄牙语、西班牙语、法语、意大利语、俄语），标题栏语言菜单一键切换。Added 8 UI languages: Japanese, Korean, Portuguese, Spanish, French, Italian, Russian; switch from the title-bar language menu.",
     "urls":  [
-                 "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.5.1/dist/BinTimer.bin",
-                 "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.5.1/dist/BinTimer.bin",
-                 "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.5.1/dist/BinTimer.bin",
+                 "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+                 "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+                 "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin",
                  "https://zaowuhub.com/bintimer/BinTimer.exe"
              ]
 }

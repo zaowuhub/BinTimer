@@ -251,12 +251,8 @@ namespace BinTimer
             _btnCancel.Text = Lang.T("btnCancel");
             _btnSave.Text = Lang.T("btnSave");
 
-            _tip.SetToolTip(_cbSystem, Lang.IsEn
-                ? "Elevated cleaning: an elevated child process registers a one-shot SYSTEM scheduled task to do the deleting.\r\nUse this when a security tool blocks a normal process from emptying the recycle bin.\r\nEach clean then asks for one elevation prompt."
-                : "以管理员身份执行清理：由提权子进程注册一次性 SYSTEM 计划任务来完成删除。\r\n用于安全软件（360 等）拦截普通进程删除回收站的情况。\r\n开启后每次清理都会弹出一次管理员授权。");
-            _tip.SetToolTip(_cbKeep, Lang.IsEn
-                ? "Protect recently deleted files: items deleted within this window are skipped, so an accidental delete can still be undone.\r\n0 or unchecked means no protection (everything goes)."
-                : "保护最近删除的文件：这段时间内删除的条目会被跳过，避免刚误删就再也找不回来。\r\n设为 0 或取消勾选即为不保护（一次全清）。");
+            _tip.SetToolTip(_cbSystem, Lang.T("tipSystem"));
+            _tip.SetToolTip(_cbKeep, Lang.T("tipKeep"));
 
             Bar.SyncLanguage();
             Content.Invalidate(true);

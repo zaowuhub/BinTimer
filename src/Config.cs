@@ -112,7 +112,7 @@ namespace BinTimer
                         case "keep_hours": c.KeepHours = Clamp(ToInt(val, c.KeepHours), 0, 720); break;
                         case "system_mode": c.SystemMode = ToBool(val, c.SystemMode); break;
                         case "auto_update": c.AutoUpdate = ToBool(val, c.AutoUpdate); break;
-                        case "language": c.Language = (val.Trim().ToLowerInvariant() == "en") ? "en" : "zh"; break;
+                        case "language": c.Language = Lang.IsKnown(val.Trim().ToLowerInvariant()) ? val.Trim().ToLowerInvariant() : "zh"; break;
                         case "last_clean": c.LastClean = ToDate(val); break;
                         case "last_update_check": c.LastUpdateCheck = ToDate(val); break;
                     }
@@ -140,7 +140,7 @@ namespace BinTimer
             try
             {
                 Config c = Load();
-                c.Language = (code == "en") ? "en" : "zh";
+                c.Language = Lang.IsKnown(code) ? code : "zh";
                 c.Save();
             }
             catch
@@ -160,7 +160,7 @@ namespace BinTimer
                 sb.AppendLine("Notify=" + (Notify ? "1" : "0"));
                 sb.AppendLine("SystemMode=" + (SystemMode ? "1" : "0"));
                 sb.AppendLine("Auto_Update=" + (AutoUpdate ? "1" : "0"));
-                sb.AppendLine("Language=" + (Language == "en" ? "en" : "zh"));
+                sb.AppendLine("Language=" + (Lang.IsKnown(Language) ? Language : "zh"));
                 sb.AppendLine("[Rules]");
                 sb.AppendLine("Rule_Size=" + (RuleSize ? "1" : "0"));
                 sb.AppendLine("Size_MB=" + SizeMB.ToString("0.##", CultureInfo.InvariantCulture));

@@ -153,9 +153,7 @@ namespace BinTimer
             ToolStripMenuItem miPlan = new ToolStripMenuItem(Lang.T("menuLastPlan"));
             miPlan.Click += delegate
             {
-                OpenFile(Config.PlanPath, Lang.IsEn
-                    ? "No clean list yet - clean once or run a dry run first."
-                    : "还没有清理清单，先清理或试运行一次。");
+                OpenFile(Config.PlanPath, Lang.T("msgNoPlan"));
             };
 
             ToolStripMenuItem miOpenBin = new ToolStripMenuItem(Lang.T("menuOpenBin"));
@@ -257,7 +255,7 @@ namespace BinTimer
             _lastSize = size;
             _lastCount = count;
 
-            string sep = Lang.IsEn ? ": " : "：";
+            string sep = Lang.T("sep");
             string text = Lang.T("rb") + sep + RecycleBin.FormatSize(size) + " / " + RecycleBin.FormatCount(count);
             if (_miStatus != null) _miStatus.Text = text;
             if (_miClean != null) _miClean.Enabled = count > 0 && !_cleaning;
@@ -556,7 +554,7 @@ namespace BinTimer
             }
             catch (Exception ex)
             {
-                MessageBox.Show((Lang.IsEn ? "Could not build the list: " : "生成清单失败：") + ex.Message, "BinTimer",
+                MessageBox.Show(Lang.T("msgPreviewFail") + ex.Message, "BinTimer",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             RecycleBin.TrimWorkingSet();

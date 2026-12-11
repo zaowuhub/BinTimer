@@ -15,7 +15,14 @@
 
   <p>
     <b>简体中文</b> ·
-    <a href="#english-overview">English</a>
+    <a href="#english-overview">English</a> ·
+    <span title="文档翻译待补充">日本語</span> ·
+    <span title="문서 번역 준비 중">한국어</span> ·
+    <span title="Tradução pendente">Português</span> ·
+    <span title="Traducción pendiente">Español</span> ·
+    <span title="Traduction en attente">Français</span> ·
+    <span title="Traduzione in sospeso">Italiano</span> ·
+    <span title="Перевод ожидается">Русский</span>
   </p>
 
   <sub>由 <a href="https://zaowuhub.com">造物hub</a> 出品 · 与 <a href="https://zaowuhub.com">桌面整理面板</a> 同一作者</sub>

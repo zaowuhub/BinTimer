@@ -671,7 +671,7 @@ namespace BinTimer
 
         public static string FormatCount(long n)
         {
-            return n.ToString("#,##0") + (Lang.IsEn ? " items" : " 项");
+            return n.ToString("#,##0") + " " + Lang.T("unitItems");
         }
     }
 }
