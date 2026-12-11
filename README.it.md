@@ -12,17 +12,7 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge" alt="License MIT" /></a>
   </p>
 
-  <p>
-    <a href="README.md">简体中文</a> ·
-    <a href="README.en.md">English</a> ·
-    <a href="README.ja.md">日本語</a> ·
-    <a href="README.ko.md">한국어</a> ·
-    <a href="README.pt.md">Português</a> ·
-    <a href="README.es.md">Español</a> ·
-    <a href="README.fr.md">Français</a> ·
-    <b>Italiano</b> ·
-    <a href="README.ru.md">Русский</a>
-  </p>
+  <p><a href="README.md">简体中文</a>·<a href="README.en.md">English</a>·<a href="README.ja.md">日本語</a>·<a href="README.ko.md">한국어</a>·<a href="README.pt.md">Português</a>·<a href="README.es.md">Español</a>·<a href="README.fr.md">Français</a>·<b>Italiano</b>·<a href="README.ru.md">Русский</a></p>
 
   <sub>Realizzato da <a href="https://zaowuhub.com">zaowuhub</a> · stesso autore del pannello di organizzazione del desktop</sub>
 </div>

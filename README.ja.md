@@ -12,17 +12,7 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge" alt="License MIT" /></a>
   </p>
 
-  <p>
-    <a href="README.md">简体中文</a> ·
-    <a href="README.en.md">English</a> ·
-    <b>日本語</b> ·
-    <a href="README.ko.md">한국어</a> ·
-    <a href="README.pt.md">Português</a> ·
-    <a href="README.es.md">Español</a> ·
-    <a href="README.fr.md">Français</a> ·
-    <a href="README.it.md">Italiano</a> ·
-    <a href="README.ru.md">Русский</a>
-  </p>
+  <p><a href="README.md">简体中文</a>·<a href="README.en.md">English</a>·<b>日本語</b>·<a href="README.ko.md">한국어</a>·<a href="README.pt.md">Português</a>·<a href="README.es.md">Español</a>·<a href="README.fr.md">Français</a>·<a href="README.it.md">Italiano</a>·<a href="README.ru.md">Русский</a></p>
 
   <sub><a href="https://zaowuhub.com">zaowuhub</a> 製 · デスクトップ整理パネルと同じ作者</sub>
 </div>
