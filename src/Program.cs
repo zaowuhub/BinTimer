@@ -9,6 +9,10 @@ namespace BinTimer
 {
     internal static class Program
     {
+        private const string MutexName = @"Local\BinTimer_SingleInstance_7c1f";
+        private const string ActivateEvent = @"Local\BinTimer_Activate_7c1f";
+        private const string QuitEvent = @"Local\BinTimer_Quit_7c1f";
+
         [STAThread]
         private static void Main(string[] args)
         {
@@ -16,10 +20,23 @@ namespace BinTimer
             // 否则清单、错误弹窗会固定成中文。
             Lang.Set(Config.Load().Language);
 
+            // 启动自检：每条文案都得有九种译文。缺一条只写日志、不拦住启动——
+            // 少一句话不该让托盘程序直接打不开。
+            try { Lang.Validate(); }
+            catch (Exception ex) { Log.Error(ex); }
+
             // 下列模式都必须在单实例互斥体之前处理，否则会被主实例挡住。
             if (args != null && args.Length > 0)
             {
                 double keep = ArgHours(args, 1);
+
+                // 让已在运行的托盘实例正常退出（走 ExitApp，而不是 taskkill）：
+                // 脚本化重装、发版前清理驻留进程、以及"退出后无残留"的自动验证都用这一条。
+                if (string.Equals(args[0], "--quit", StringComparison.OrdinalIgnoreCase))
+                {
+                    Environment.ExitCode = QuitRunningInstance();
+                    return;
+                }
 
                 // 计划任务以 SYSTEM 身份拉起，真正执行删除；第 3 个参数是界面语言（SYSTEM 读不到用户配置）
                 if (string.Equals(args[0], SystemClean.WorkerArg, StringComparison.OrdinalIgnoreCase))
@@ -56,20 +73,105 @@ namespace BinTimer
                     Environment.ExitCode = RunUpdateApply();
                     return;
                 }
+
+                // 导出诊断包（无界面）：成功打印 zip 路径，1=失败。远程排障时让用户跑这一条即可
+                if (string.Equals(args[0], "--diag", StringComparison.OrdinalIgnoreCase))
+                {
+                    string derr;
+                    string zip = Diagnostics.Export(out derr);
+                    try { Console.WriteLine(zip ?? (Lang.F("msgDiagFail", derr))); }
+                    catch
+                    {
+                    }
+                    if (zip != null) Diagnostics.WritePathFile(zip);
+                    Environment.ExitCode = zip != null ? 0 : 1;
+                    return;
+                }
             }
 
+            // 第二个实例不再「什么都没发生」地退出：第一个实例监听这个事件，收到就把设置面板叫到前面。
+            // 名字带固定后缀，避免和别的程序撞。
             bool createdNew;
-            using (Mutex mutex = new Mutex(true, "Local\\BinTimer_SingleInstance_7c1f", out createdNew))
+            using (Mutex mutex = new Mutex(true, MutexName, out createdNew))
+            using (EventWaitHandle activate = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEvent))
+            using (EventWaitHandle quit = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEvent))
             {
                 if (!createdNew)
                 {
+                    // 已经有实例在跑：把「再点一次图标」变成「把窗口叫回来」
+                    try { activate.Set(); }
+                    catch { }
                     return;
                 }
 
+                // UI 线程没有兜底异常处理时，一个空引用就会让托盘图标直接消失、日志里什么都没有。
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
+                {
+                    Log.Error(e.Exception);
+                    try
+                    {
+                        MessageBox.Show(Lang.F("msgCrash", e.Exception.Message), "BinTimer",
+                            MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                    catch
+                    {
+                    }
+                };
+                AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e)
+                {
+                    Log.Error(e.ExceptionObject as Exception ?? new Exception("unhandled exception (non-Exception)"));
+                };
+
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new TrayContext());
+                // 进程内只读一次系统 DPI，之后所有界面按它等比放大（96 DPI 下系数为 1，界面不变）
+                Ui.UseScreenDpi();
+                TrayContext ctx = new TrayContext();
+                ctx.WatchActivate(activate);
+                ctx.WatchQuit(quit);
+                Application.Run(ctx);
             }
+        }
+
+        /// <summary>
+        /// 向已驻留的实例发退出信号，并等它真的退掉。
+        /// 返回 0 = 进程已退出，1 = 没有实例或发信号失败，2 = 信号发出但进程仍在。
+        /// </summary>
+        private static int QuitRunningInstance()
+        {
+            try
+            {
+                using (Mutex probe = Mutex.OpenExisting(MutexName)) { }   // 名字存在即说明有实例
+            }
+            catch
+            {
+                return 1;
+            }
+
+            try
+            {
+                using (EventWaitHandle quit = EventWaitHandle.OpenExisting(QuitEvent)) { quit.Set(); }
+            }
+            catch
+            {
+                return 1;
+            }
+
+            // 等它把托盘图标和定时器收干净：脚本紧接着删目录时才不会撞上"文件被占用"
+            for (int i = 0; i < 40; i++)
+            {
+                Thread.Sleep(100);
+                try
+                {
+                    using (Mutex probe = Mutex.OpenExisting(MutexName)) { }
+                }
+                catch
+                {
+                    return 0;
+                }
+            }
+            return 2;
         }
 
         /// <summary>取第 index 个参数里的“小时”，缺省时回落到配置。</summary>
@@ -80,6 +182,13 @@ namespace BinTimer
                 double v;
                 if (double.TryParse(args[index], NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v >= 0)
                 {
+                    // 命令行也得守上限：--sysclean 99999 会让 worker 保护到永远、一条都删不掉，
+                    // 而且表面成功返回，用户完全看不出参数被当成了天文数字。
+                    if (v > Config.MaxKeepHours)
+                    {
+                        Log.Warn("keep hours argument clamped: " + v + " -> " + Config.MaxKeepHours);
+                        v = Config.MaxKeepHours;
+                    }
                     return v;
                 }
             }
@@ -111,6 +220,10 @@ namespace BinTimer
                 sb.AppendLine(Lang.F("chkUrls", string.Join(" | ", probe.Info.Urls)));
                 sb.AppendLine(Lang.F("chkManifest", probe.ManifestUrl));
                 sb.AppendLine(Lang.F("chkResult", Lang.T(probe.HasUpdate ? "chkHasUpdate" : "chkUpToDate")));
+                if (probe.HasUpdate && !string.IsNullOrEmpty(probe.Info.Notes))
+                {
+                    sb.AppendLine(Lang.F("chkNotes", probe.Info.Notes.Replace("\r\n", " / ").Replace("\n", " / ")));
+                }
             }
             else
             {
@@ -194,7 +307,8 @@ namespace BinTimer
             return code;
         }
 
-        private static void RunDryRun(double keepHours)        {
+        private static void RunDryRun(double keepHours)
+        {
             try
             {
                 string text = RecycleBin.Preview(keepHours);
@@ -204,8 +318,10 @@ namespace BinTimer
                 psi.UseShellExecute = true;
                 Process.Start(psi);
             }
-            catch
+            catch (Exception ex)
             {
+                // 以前这里全吞：清单生成失败时双击 --dry-run 毫无反应，也查不到原因
+                Log.Warn("dry run failed: " + ex.Message);
             }
         }
     }

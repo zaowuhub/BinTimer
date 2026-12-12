@@ -100,6 +100,7 @@ Le script appelle d'abord `make-icons.ps1` pour générer les icônes (logique d
 | `--sysclean-worker [heures]` | Suppression réelle côté SYSTEM (appelé par la tâche, ne pas lancer manuellement) |
 | `--update-check` | Vérifie seulement la version, aucune fenêtre ; résultat dans `%APPDATA%\BinTimer\update-check.txt` |
 | `--update-apply` | Mise à jour silencieuse : télécharger → vérifier → remplacer → redémarrer |
+| `--diag` | Exporte un paquet de diagnostic sur le bureau ; le chemin va dans debug.log et diagnostics-path.txt (sans fenêtre) |
 
 ## Configuration
 
@@ -112,7 +113,7 @@ Interval=60        ; intervalle de vérification (secondes)
 Notify=1           ; bulle après le nettoyage
 SystemMode=0       ; 1 = nettoyer en administrateur (une demande d'élévation à chaque fois)
 Auto_Update=1      ; 1 = vérification silencieuse quotidienne ; 0 = entièrement hors ligne
-Language=zh        ; langue de l'interface : zh / en / ja / ko / pt / es / fr / it / ru (aussi via le menu de la barre de titre)
+Language=zh        ; Langue de l'interface : zh / en / ja / ko / pt / es / fr / it / ru (le premier lancement suit la langue du système, ensuite votre choix est mémorisé)
 
 [Rules]
 Rule_Size=1        ; règle de taille on/off
@@ -138,12 +139,40 @@ Pas de serveur, pas d'installateur : un `version.json` dans le dépôt et un pet
 <details>
 <summary>Déplier : vérifier → télécharger → vérifier → auto-remplacement</summary>
 
-1. **Manifest** : quatre URL sont essayées dans l'ordre ; la première qui répond est la source
+1. **Manifest** : trois URL sont essayées dans l'ordre ; la première qui répond est la source (GitHub → jsDelivr → jsDelivr de secours)
 2. **Comparaison** : il n'y a une nouvelle version que si le `version` du manifeste dépasse l'`AssemblyVersion`
 3. **Téléchargement** : les `urls` sont essayés un par un ; arrêt au premier succès
 4. **Vérification** : le SHA256 du fichier téléchargé est comparé au `sha256` ; écart = rejet (anti-piratage, téléchargement incomplet)
 5. **Auto-remplacement** : le nouvel exe est écrit dans `%TEMP%` ; un `.cmd` attend 4 s → `move /y` écrase (jusqu'à 10 essais) → redémarre → s'auto-supprime
 6. **Échec discret** : réseau coupé, 404, échec de vérification : une seule ligne de journal, aucun fichier modifié
+
+```json
+{
+  "version": "1.6.0",
+  "date": "2026-12-11",
+  "size": 285184,
+  "sha256": "10545716…",
+  "notes": "what's new, shown in the update dialog (older clients read only this one)",
+  "notes_i18n": {
+    "zh": "新增 8 种界面语言，标题栏可一键切换",
+    "en": "Added 8 UI languages, switchable from the title bar",
+    "ja": "UI を 8 言語に拡張、タイトルバーから切り替え可能",
+    "ko": "UI 언어 8개 추가, 제목 표시줄에서 전환 가능",
+    "pt": "Adicionados 8 idiomas de interface, com troca na barra de título",
+    "es": "Añadidos 8 idiomas de interfaz, con cambio desde la barra de título",
+    "fr": "8 langues d'interface ajoutées, à basculer depuis la barre de titre",
+    "it": "Aggiunte 8 lingue dell'interfaccia, selezionabili dalla barra del titolo",
+    "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
+  },
+  "urls": [
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+  ]
+}
+```
+
+`notes_i18n` est choisi selon la langue de l'interface, avec repli sur `en`, puis `zh`, puis le champ unique `notes`. Les neuf clés sont optionnelles, mais gardez au moins `zh` et `en` (`verify.ps1` le vérifie).
 
 > Le miroir contient `BinTimer.bin` : jsDelivr refuse les `.exe`, le même binaire utilise une autre extension ; le SHA256 confirme un contenu identique.
 
@@ -194,6 +223,11 @@ BinTimer/
 ├─ docs/                 ; index par langue + manuel détaillé (chinois)
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          ; manifeste de mise à jour (généré automatiquement)
+├─ tests/BinTimer.Tests/   # tests unitaires de logique pure (dotnet test : parsing / config / historique / langue)
+├─ release-notes/<ver>/    # notes de chaque version en 9 langues (release.ps1 génère notes_i18n)
+├─ verify.ps1              # contrôle de cohérence de version (manifeste · miroir · clés · liens)
+├─ CONTRIBUTING.md         # guide de contribution et de publication
+├─ .github/workflows/      # CI : build/test/vérification au push, Release sur tag
 └─ LICENSE
 ```
 
@@ -214,13 +248,23 @@ Non. Il ne lit que les métadonnées du dossier de la Corbeille (heure de suppre
 Trois causes courantes : privilèges refusés, fichier occupé, blocage par antivirus. L'app indique laquelle et donne la solution. Sans progrès, il se met en pause au lieu de tourner à vide.
 
 **Faut-il reconfigurer après avoir déplacé l'exe ?**
-La config vit dans `%APPDATA%\BinTimer` et suit l'utilisateur ; déplacer l'exe n'a aucun effet. Le raccourci de démarrage avec Windows perd son chemin et doit être recoché.
+La config vit dans `%APPDATA%\BinTimer` et suit l'utilisateur ; déplacer l'exe n'a aucun effet. Le démarrage avec Windows non plus : au lancement suivant, l'app voit que le registre pointe vers l'ancien chemin et le réécrit vers l'exe actuel (une ligne `autostart path repaired` dans `debug.log`).
+
+**« Éditeur inconnu » / SmartScreen bloque : est-ce dangereux ?**
+Non. C'est un projet open source individuel sans certificat de signature de code (inutile de faire payer ce coût aux utilisateurs d'un outil gratuit), et Windows affiche cet avertissement pour tout exe non signé. Pour vérifier, comparez le `sha256` de la page [Releases](../../releases/latest) ou du [`version.json`](version.json) à la racine avec :
+
+```powershell
+(Get-FileHash .\BinTimer.exe -Algorithm SHA256).Hash.ToLower()
+```
+
+S'ils correspondent, le fichier n'a pas été modifié en transit. Cliquez ensuite sur « Informations complémentaires → Exécuter quand même ».
 
 ## Limitations connues
 
 - Ne traite que le `$Recycle.Bin` des lecteurs accessibles localement ; les fichiers verrouillés sont ignorés et partent généralement après un redémarrage
 - Les éléments nécessitant des privilèges élevés sont ignorés plutôt qu'élevés (sauf si le mode administrateur est activé)
 - La protection dépend des métadonnées `$I` de la Corbeille ; les restes « à moitié supprimés » sans couple `$I` n'ont pas d'heure lisible et sont traités comme nettoyables
+- L'interface est dessinée en pixels fixes, sans mise à l'échelle par moniteur : en 125 %/150 %, la mise en page reste alignée, mais tout est dessiné à la taille 100 % et paraît petit
 
 ## Journal des modifications
 

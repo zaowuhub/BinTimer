@@ -37,18 +37,106 @@ namespace BinTimer
         private long _lastCount;
         private string _lastSignature = "";
         private DateTime _lastQueryUtc = DateTime.MinValue;
-        private bool _querying;
-        private bool _cleaning;
+        private volatile bool _querying;
+        private volatile bool _cleaning;
         private int _noProgressCount;
         private DateTime _backoffUntil = DateTime.MinValue;
         private string _blockedBy;
         private DateTime _blockedNotifiedAt = DateTime.MinValue;
         private SynchronizationContext _ui;
+        private volatile EventWaitHandle _activate;
+        private volatile EventWaitHandle _quit;
+
+        /// <summary>
+        /// 监听「用户又双击了一次 exe」的信号。第二实例会被单实例互斥体挡掉，
+        /// 以前是静默退出、看起来像没启动；现在把已有实例的设置面板叫到前面。
+        /// </summary>
+        public void WatchActivate(EventWaitHandle handle)
+        {
+            _activate = handle;
+            Thread watcher = new Thread(delegate()
+            {
+                try
+                {
+                    while (true)
+                    {
+                        EventWaitHandle h = _activate;
+                        if (h == null) return;
+                        h.WaitOne();                 // 阻塞等信号，退出时由 StopActivateWatcher 唤醒
+                        if (_activate == null) return;
+                        Post(ShowSettings);          // ShowSettings 是幂等的：已经开着就前置
+                    }
+                }
+                catch
+                {
+                }
+            });
+            watcher.IsBackground = true;
+            watcher.Name = "BinTimerActivate";
+            watcher.Start();
+        }
+
+        private void StopActivateWatcher()
+        {
+            EventWaitHandle h = _activate;
+            _activate = null;
+            if (h != null)
+            {
+                try { h.Set(); }               // 让等待中的线程醒来，看到 null 后自然退出
+                catch { }
+            }
+        }
+
+        /// <summary>
+        /// 监听 <c>--quit</c>：让脚本能要求已驻留的实例正常退出（走 ExitApp，收托盘图标、停定时器），
+        /// 而不是只能 taskkill。发版前清理驻留进程、以及"结束进程后无残留"的自动验证都靠它。
+        /// </summary>
+        public void WatchQuit(EventWaitHandle handle)
+        {
+            _quit = handle;
+            Thread watcher = new Thread(delegate()
+            {
+                try
+                {
+                    EventWaitHandle h = _quit;
+                    if (h == null) return;
+                    h.WaitOne();
+                    if (_quit == null) return;
+                    Post(ExitApp);
+                }
+                catch
+                {
+                }
+            });
+            watcher.IsBackground = true;
+            watcher.Name = "BinTimerQuit";
+            watcher.Start();
+        }
+
+        private void StopQuitWatcher()
+        {
+            EventWaitHandle h = _quit;
+            _quit = null;
+            if (h != null)
+            {
+                try { h.Set(); }
+                catch { }
+            }
+        }
 
         public TrayContext()
         {
             _cfg = Config.Load();
             Lang.Set(_cfg.Language);
+
+            // exe 挪过位置时，注册表里的自启项还指着旧路径：悄悄改回当前路径，别让用户以为自启丢了
+            try
+            {
+                if (AutoStart.Repair()) Log.Info("autostart path repaired: " + AutoStart.ExePath);
+            }
+            catch
+            {
+            }
 
             _iconNormal = AppRes.Normal;
             _iconAlert = AppRes.Alert;
@@ -69,6 +157,26 @@ namespace BinTimer
                 if (e.Button == MouseButtons.Left) ShowFromTray();
             };
             _tray.BalloonTipClicked += delegate { ShowSettings(); };
+
+            // 上次自替换被占用挡下时，这里补一句：否则用户以为已经升级，实际还在跑旧版
+            string leftover = Updater.TakeFailedMarker();
+            if (leftover != null)
+            {
+                Log.Warn("previous self-update did not replace exe" + (leftover.Length > 0 ? ": " + leftover : ""));
+                _tray.BalloonTipTitle = Lang.T("updLeftoverTitle");
+                _tray.BalloonTipText = Lang.T("updLeftover");
+                _tray.BalloonTipIcon = ToolTipIcon.Warning;
+                _tray.ShowBalloonTip(10000);
+            }
+            else if (Config.IsFirstRun)
+            {
+                // 双击 exe 不会出现窗口，首次运行先说一句"我在托盘里"
+                Log.Info("first run: language defaulted to " + Lang.Code);
+                _tray.BalloonTipTitle = Lang.T("trayName");
+                _tray.BalloonTipText = Lang.T("firstRunTip");
+                _tray.BalloonTipIcon = ToolTipIcon.Info;
+                _tray.ShowBalloonTip(8000);
+            }
 
             _timer = new System.Windows.Forms.Timer();
             _timer.Interval = _cfg.CheckIntervalSec * 1000;
@@ -193,6 +301,25 @@ namespace BinTimer
                 catch { }
             };
 
+            ToolStripMenuItem miDiag = new ToolStripMenuItem(Lang.T("menuDiag"));
+            miDiag.Click += delegate
+            {
+                string err;
+                string zip = Diagnostics.Export(out err);
+                if (zip != null)
+                {
+                    try { Process.Start("explorer.exe", "/select,\"" + zip + "\""); }
+                    catch { }
+                    MessageBox.Show(Lang.F("msgDiagSaved", zip), "BinTimer",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                else
+                {
+                    MessageBox.Show(Lang.F("msgDiagFail", err), "BinTimer",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            };
+
             _miUpdate = new ToolStripMenuItem(Lang.T("menuUpdate"));
             _miUpdate.Click += delegate { BeginCheckUpdate(true); };
 
@@ -202,7 +329,7 @@ namespace BinTimer
             ToolStripItem[] order = new ToolStripItem[] {
                 _miStatus, null, _miClean, miSettings, miHistory, null,
                 miPreview, miPlan, miOpenBin, null,
-                _miAuto, _miStartup, miConfig, null, _miUpdate, miExit
+                _miAuto, _miStartup, miConfig, miDiag, null, _miUpdate, miExit
             };
             foreach (ToolStripItem it in order)
             {
@@ -268,7 +395,7 @@ namespace BinTimer
             if (_cleaning) tip = Lang.T("tipCleaning");
             else
             {
-                tip = "BinTimer｜" + text;
+                tip = "BinTimer · " + text;
                 if (!_cfg.Enabled) tip += Lang.T("tipPaused");
             }
             if (tip.Length > 63) tip = tip.Substring(0, 63);
@@ -338,15 +465,11 @@ namespace BinTimer
 
         private void OnTick()
         {
-            try
-            {
-                if (_cleaning) return;
-                RequestQuery(EvaluateTriggers, false);
-            }
-            finally
-            {
-                RecycleBin.TrimWorkingSet();
-            }
+            // 这里以前每次巡检都调 EmptyWorkingSet 把工作集强行换出：每次 tick 都有一次短暂缺页，
+            // 而且"内存占用"被周期性压回低位，真实增长被掩盖（自动审计的斜率会假性见底）。
+            // 现在只在一次清理结束后归还一次内存。
+            if (_cleaning) return;
+            RequestQuery(EvaluateTriggers, false);
         }
 
         private void EvaluateTriggers()
@@ -369,24 +492,47 @@ namespace BinTimer
 
         private void ManualClean()
         {
-            long size, count;
-            RecycleBin.Query(out size, out count);
-            _lastQueryUtc = DateTime.UtcNow;
-            ApplyStatus(size, count);
+            if (_cleaning || _querying) return;
 
-            if (count <= 0)
+            // 回收站条目多的时候 SHQueryRecycleBin 要几百毫秒到几秒，以前在消息循环里同步调用，
+            // 点完「立即清理」界面像卡死一样。现在先放后台算，算完再回 UI 线程弹确认。
+            _querying = true;
+            EnsureUiContext();
+
+            ThreadPool.QueueUserWorkItem(delegate
             {
-                MessageBox.Show(Lang.T("msgEmptyBin"), "BinTimer",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
+                long size = 0, count = 0;
+                try { RecycleBin.Query(out size, out count); }
+                catch (Exception ex) { Log.Error(ex); }
 
-            DialogResult r = MessageBox.Show(
-                Lang.F("msgConfirmClean", RecycleBin.FormatSize(size), RecycleBin.FormatCount(count), ""),
-                "BinTimer", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
-            if (r != DialogResult.OK) return;
+                try
+                {
+                    _ui.Post(delegate
+                    {
+                        _querying = false;
+                        _lastQueryUtc = DateTime.UtcNow;
+                        ApplyStatus(size, count);
 
-            StartClean(false, History.CodeManual, null, size, count);
+                        if (count <= 0)
+                        {
+                            MessageBox.Show(Lang.T("msgEmptyBin"), "BinTimer",
+                                MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            return;
+                        }
+
+                        DialogResult r = MessageBox.Show(
+                            Lang.F("msgConfirmClean", RecycleBin.FormatSize(size), RecycleBin.FormatCount(count), ""),
+                            "BinTimer", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
+                        if (r != DialogResult.OK) return;
+
+                        StartClean(false, History.CodeManual, null, size, count);
+                    }, null);
+                }
+                catch
+                {
+                    _querying = false;
+                }
+            });
         }
 
         /// <summary>后台线程执行清理，绝不让文件操作阻塞 UI。</summary>
@@ -757,6 +903,8 @@ namespace BinTimer
 
         private void ExitApp()
         {
+            StopActivateWatcher();
+            StopQuitWatcher();
             try
             {
                 _timer.Stop();

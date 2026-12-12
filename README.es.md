@@ -100,6 +100,7 @@ El script primero llama a `make-icons.ps1` para generar los iconos (lógica en `
 | `--sysclean-worker [horas]` | Borrado real en el lado SYSTEM (lo llama la tarea, no para uso manual) |
 | `--update-check` | Solo comprueba versión, sin ventanas; resultado en `%APPDATA%\BinTimer\update-check.txt` |
 | `--update-apply` | Actualización silenciosa: descargar → verificar → reemplazar → reiniciar |
+| `--diag` | Exporta un paquete de diagnóstico al escritorio; la ruta va a debug.log y diagnostics-path.txt (sin ventanas) |
 
 ## Configuración
 
@@ -112,7 +113,7 @@ Interval=60        ; intervalo de comprobación (segundos)
 Notify=1           ; aviso de globo tras la limpieza
 SystemMode=0       ; 1 = limpiar como administrador (un aviso de elevación por vez)
 Auto_Update=1      ; 1 = comprobar actualización en silencio una vez al día; 0 = sin conexión
-Language=zh        ; idioma de la interfaz: zh / en / ja / ko / pt / es / fr / it / ru (también desde el menú de la barra de título)
+Language=zh        ; Idioma de la interfaz: zh / en / ja / ko / pt / es / fr / it / ru (el primer arranque sigue el idioma del sistema; luego se recuerda tu elección)
 
 [Rules]
 Rule_Size=1        ; regla de tamaño on/off
@@ -138,12 +139,40 @@ Sin servidor ni instalador: un `version.json` en el repositorio y un pequeño `.
 <details>
 <summary>Expandir: comprobar → descargar → verificar → auto-reemplazo</summary>
 
-1. **Buscar manifiesto**: se prueban cuatro URLs en orden; la primera que responde es la fuente
+1. **Buscar manifiesto**: se prueban tres URLs en orden; la primera que responde es la fuente (GitHub → jsDelivr → jsDelivr de respaldo)
 2. **Comparar versión**: solo hay novedad si el `version` del manifiesto supera al `AssemblyVersion`
 3. **Descarga**: los `urls` se prueban uno a uno; se para en el primer éxito
 4. **Verificación**: el SHA256 del archivo descargado se compara con `sha256`; si no coincide se descarta (anti-secuestro, descarga a medias)
 5. **Auto-reemplazo**: el exe nuevo se escribe en `%TEMP%`; un `.cmd` espera 4 s → `move /y` sobrescribe (hasta 10 reintentos) → reinicia → se borra solo
 6. **Fallo silencioso**: red caída, 404, verificación fallida: solo una línea en el registro, sin tocar archivos
+
+```json
+{
+  "version": "1.6.0",
+  "date": "2026-12-11",
+  "size": 285184,
+  "sha256": "10545716…",
+  "notes": "what's new, shown in the update dialog (older clients read only this one)",
+  "notes_i18n": {
+    "zh": "新增 8 种界面语言，标题栏可一键切换",
+    "en": "Added 8 UI languages, switchable from the title bar",
+    "ja": "UI を 8 言語に拡張、タイトルバーから切り替え可能",
+    "ko": "UI 언어 8개 추가, 제목 표시줄에서 전환 가능",
+    "pt": "Adicionados 8 idiomas de interface, com troca na barra de título",
+    "es": "Añadidos 8 idiomas de interfaz, con cambio desde la barra de título",
+    "fr": "8 langues d'interface ajoutées, à basculer depuis la barre de titre",
+    "it": "Aggiunte 8 lingue dell'interfaccia, selezionabili dalla barra del titolo",
+    "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
+  },
+  "urls": [
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+  ]
+}
+```
+
+`notes_i18n` se elige según el idioma de la interfaz, con retorno a `en`, luego `zh` y por último el campo único `notes`. Las nueve claves son opcionales, pero mantén al menos `zh` y `en` (lo comprueba `verify.ps1`).
 
 > En el espejo va `BinTimer.bin`: jsDelivr rechaza `.exe`, así que el mismo binario usa otra extensión; el SHA256 confirma que el contenido es idéntico.
 
@@ -194,6 +223,11 @@ BinTimer/
 ├─ docs/                 ; índice por idioma + manual detallado (chino)
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          ; manifiesto de actualización (generado automáticamente)
+├─ tests/BinTimer.Tests/   # pruebas unitarias de lógica pura (dotnet test: parsing / config / historial / idioma)
+├─ release-notes/<ver>/    # notas de cada versión en 9 idiomas (release.ps1 genera notes_i18n)
+├─ verify.ps1              # verificación de consistencia de la versión (manifiesto · espejo · claves · enlaces)
+├─ CONTRIBUTING.md         # guía de contribución y de publicación
+├─ .github/workflows/      # CI: compilar/probar/verificar en push, Release al etiquetar
 └─ LICENSE
 ```
 
@@ -214,13 +248,23 @@ No. Solo lee los metadatos de la carpeta de la Papelera (hora de borrado, ruta o
 Tres causas comunes: permiso denegado, archivo en uso, bloqueo por antivirus. La app indica cuál es y orienta la solución. Sin avances, se pausa sola en vez de girar en vacío.
 
 **¿Hay que reconfigurar tras mover el exe?**
-La config vive en `%APPDATA%\BinTimer` y sigue al usuario; mover el exe no afecta. El acceso directo de inicio con Windows pierde la ruta y hay que marcarlo de nuevo.
+La config vive en `%APPDATA%\BinTimer` y sigue al usuario; mover el exe no afecta. El inicio con Windows también se mantiene: en el siguiente arranque detecta que el registro apunta a la ruta antigua y la reescribe al exe actual (una línea `autostart path repaired` en `debug.log`).
+
+**Dice "editor desconocido" / SmartScreen lo bloquea: ¿es inseguro?**
+No. Es un proyecto open source individual sin certificado de firma de código (no tiene sentido pasar ese coste a quien usa una herramienta gratuita), y Windows muestra ese aviso con cualquier exe sin firmar. Para comprobarlo, compara el `sha256` de la página de [Releases](../../releases/latest) o del [`version.json`](version.json) de la raíz con:
+
+```powershell
+(Get-FileHash .\BinTimer.exe -Algorithm SHA256).Hash.ToLower()
+```
+
+Si coinciden, el archivo no se alteró durante la descarga. Luego pulsa "Más información → Ejecutar de todos modos".
 
 ## Limitaciones conocidas
 
 - Solo trata el `$Recycle.Bin` de unidades accesibles localmente; los archivos bloqueados se omiten y suelen limpiarse tras reiniciar
 - Los elementos que necesitan privilegios mayores se omiten en lugar de elevarse ( salvo que el modo administrador esté activado)
 - La protección depende de los metadatos `$I` de la Papelera; los restos "medio borrados" sin pareja `$I` no tienen hora legible y se tratan como limpiables
+- La interfaz se dibuja en píxeles fijos, sin escalado por monitor: con escala de 125%/150% el diseño sigue alineado, pero todo se dibuja al tamaño de 100% y se ve pequeño
 
 ## Registro de cambios
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace BinTimer
 {
@@ -49,6 +50,25 @@ namespace BinTimer
                 int i = Array.IndexOf(Codes, _code);
                 return i < 0 ? 0 : i;
             }
+        }
+
+        /// <summary>
+        /// 首次运行（还没有 config.ini）时按系统界面语言挑一个：中文系统给中文，
+        /// 其余有译文的语言跟着系统走，都不匹配就给英文——总比让英文用户先看一屏中文好。
+        /// </summary>
+        public static string SystemDefault()
+        {
+            try
+            {
+                string ui = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant();
+                if (ui == "zh") return Zh;
+                if (IsKnown(ui)) return ui;
+            }
+            catch
+            {
+                // 取系统语言失败不值得影响启动
+            }
+            return En;
         }
 
         public static void Set(string code)
@@ -148,6 +168,19 @@ namespace BinTimer
                 "BinTimer · 휴지통 정리기", "BinTimer · limpador de lixeira", "BinTimer · limpiador de papelera",
                 "BinTimer · nettoyeur de corbeille", "BinTimer · pulitore cestino", "BinTimer · очистка корзины"
             };
+            // 首次运行：双击 exe 不会出现窗口，这里告诉用户东西在托盘里
+            m["firstRunTip"] = new string[]
+            {
+                "BinTimer 已在托盘运行。单击托盘图标打开设置，右键看更多菜单。",
+                "BinTimer is running in the notification area. Click the tray icon for settings, right-click for more.",
+                "BinTimer は通知領域で動作中です。トレイアイコンをクリックで設定、右クリックでメニュー。",
+                "BinTimer이 알림 영역에서 실행 중입니다. 트레이 아이콘을 클릭하면 설정, 오른쪽 클릭하면 메뉴가 열립니다.",
+                "O BinTimer está em execução na área de notificação. Clique no ícone para as configurações, botão direito para mais.",
+                "BinTimer se está ejecutando en el área de notificación. Haz clic en el icono para ajustes, clic derecho para más.",
+                "BinTimer s'exécute dans la zone de notification. Cliquez sur l'icône pour les réglages, clic droit pour plus.",
+                "BinTimer è in esecuzione nell'area di notifica. Fai clic sull'icona per le impostazioni, clic destro per altro.",
+                "BinTimer работает в области уведомлений. Щёлкните значок, чтобы открыть настройки; правый клик — меню."
+            };
             m["menuScanning"] = new string[]
             {
                 "回收站：统计中…", "Recycle bin: scanning…", "ごみ箱：集計中…", "휴지통: 집계 중…",
@@ -213,6 +246,31 @@ namespace BinTimer
                 "打开配置目录", "Open config folder", "設定フォルダを開く", "설정 폴더 열기",
                 "Abrir pasta de configuração", "Abrir carpeta de configuración", "Ouvrir le dossier de config",
                 "Apri cartella config", "Открыть папку настроек"
+            };
+            m["menuDiag"] = new string[]
+            {
+                "导出诊断包…", "Export diagnostics…", "診断パッケージを書き出す…", "진단 패키지 내보내기…",
+                "Exportar diagnóstico…", "Exportar diagnóstico…", "Exporter un diagnostic…",
+                "Esporta diagnostica…", "Экспортировать диагностику…"
+            };
+            m["msgDiagSaved"] = new string[]
+            {
+                "诊断包已保存到桌面：\r\n{0}\r\n\r\n里面有本机配置、日志和清理记录（含被删文件名），发给别人前自己先看一眼。",
+                "Diagnostics saved to your desktop:\r\n{0}\r\n\r\nIt contains your settings, logs and clean history (including deleted file names) — review it before sharing.",
+                "診断パッケージをデスクトップに保存しました：\r\n{0}\r\n\r\n設定・ログ・清掃履歴（削除したファイル名を含む）が入っています。共有前に中身をご確認ください。",
+                "진단 패키지를 바탕 화면에 저장했습니다:\r\n{0}\r\n\r\n설정, 로그, 정리 기록(삭제된 파일 이름 포함)이 들어 있습니다. 공유 전에 내용을 확인하세요.",
+                "Diagnóstico salvo na área de trabalho:\r\n{0}\r\n\r\nContém configurações, logs e histórico (com nomes de arquivos). Revise antes de compartilhar.",
+                "Diagnóstico guardado en el escritorio:\r\n{0}\r\n\r\nIncluye configuración, registros e historial (con nombres de archivo). Revísalo antes de compartirlo.",
+                "Diagnostic enregistré sur le bureau :\r\n{0}\r\n\r\nIl contient la configuration, les journaux et l'historique (noms de fichiers inclus). Vérifiez-le avant de le partager.",
+                "Diagnostica salvata sul desktop:\r\n{0}\r\n\r\nContiene impostazioni, log e cronologia (con i nomi dei file). Controllala prima di condividerla.",
+                "Диагностика сохранена на рабочий стол:\r\n{0}\r\n\r\nВнутри настройки, журналы и история очистки (с именами файлов). Просмотрите перед отправкой."
+            };
+            m["msgDiagFail"] = new string[]
+            {
+                "导出诊断包失败：{0}", "Could not export diagnostics: {0}", "診断パッケージの書き出しに失敗：{0}",
+                "진단 패키지 내보내기 실패: {0}", "Falha ao exportar o diagnóstico: {0}",
+                "No se pudo exportar el diagnóstico: {0}", "Échec de l'export du diagnostic : {0}",
+                "Esportazione della diagnostica non riuscita: {0}", "Не удалось выгрузить диагностику: {0}"
             };
             m["menuUpdate"] = new string[]
             {
@@ -626,6 +684,31 @@ namespace BinTimer
                 "保存成功", "Saved", "保存しました", "저장되었습니다", "Salvo", "Guardado",
                 "Enregistré", "Salvato", "Сохранено"
             };
+            // 未捕获异常兜底提示：程序不退出，但要让用户知道出事了、以及去哪里取日志
+            m["msgCrash"] = new string[]
+            {
+                "BinTimer 遇到一个未预期的问题，已写入日志。你可以继续使用；如果反复出现，请用托盘菜单的「导出诊断包…」反馈。\r\n\r\n{0}",
+                "BinTimer hit an unexpected problem and wrote it to the log. You can keep using it; if this repeats, send the bundle from “Export diagnostic bundle…” in the tray menu.\r\n\r\n{0}",
+                "BinTimer で想定外の問題が発生し、ログに記録しました。そのまま使い続けられます。繰り返す場合はトレイメニューの「診断パッケージを書き出す…」で送ってください。\r\n\r\n{0}",
+                "BinTimer에서 예기치 않은 문제가 발생해 로그에 기록했습니다. 계속 사용할 수 있으며, 반복되면 트레이 메뉴의 '진단 패키지 내보내기…'로 보내 주세요.\r\n\r\n{0}",
+                "O BinTimer encontrou um problema inesperado e registrou no log. Você pode continuar usando; se repetir, envie o pacote de “Exportar pacote de diagnóstico…” no menu da bandeja.\r\n\r\n{0}",
+                "BinTimer encontró un problema inesperado y lo registró en el log. Puedes seguir usándolo; si se repite, envía el paquete de «Exportar paquete de diagnóstico…» del menú de la bandeja.\r\n\r\n{0}",
+                "BinTimer a rencontré un problème inattendu et l'a inscrit dans le journal. Vous pouvez continuer à l'utiliser ; si cela se répète, envoyez le paquet « Exporter le paquet de diagnostic… » du menu de la zone de notification.\r\n\r\n{0}",
+                "BinTimer ha incontrato un problema imprevisto e l'ha scritto nel log. Puoi continuare a usarlo; se si ripete, invia il pacchetto da «Esporta pacchetto di diagnostica…» nel menu della tray.\r\n\r\n{0}",
+                "BinTimer столкнулся с непредвиденной ошибкой и записал её в журнал. Программой можно пользоваться дальше; если ошибка повторяется, пришлите пакет из пункта «Экспорт пакета диагностики…» в меню трея.\r\n\r\n{0}"
+            };
+            m["msgSaveDiskFail"] = new string[]
+            {
+                "设置已生效，但配置文件写不进去（权限或磁盘问题），重启后会回到原来的值",
+                "Settings applied, but the config file could not be written (permissions or disk); they will revert after a restart",
+                "設定は反映されましたが、設定ファイルを書き込めません（権限またはディスク）。再起動すると元に戻ります",
+                "설정은 적용되었지만 설정 파일을 쓸 수 없습니다(권한 또는 디스크). 다시 시작하면 원래 값으로 돌아갑니다",
+                "As configurações foram aplicadas, mas não foi possível gravar o arquivo (permissão ou disco); voltam ao valor anterior após reiniciar",
+                "Los ajustes se aplicaron, pero no se pudo escribir el archivo (permisos o disco); volverán a los valores anteriores al reiniciar",
+                "Les réglages sont appliqués, mais le fichier de configuration n'a pas pu être écrit (droits ou disque) ; ils reviendront aux anciennes valeurs au redémarrage",
+                "Le impostazioni sono attive, ma non è stato possibile scrivere il file (permessi o disco); al riavvio torneranno ai valori precedenti",
+                "Настройки применены, но файл конфигурации записать не удалось (права или диск); после перезапуска вернутся прежние значения"
+            };
             m["rbStatus"] = new string[]
             {
                 "回收站  {0} · {1}", "Recycle bin  {0} · {1}", "ごみ箱  {0} · {1}", "휴지통  {0} · {1}",
@@ -1010,6 +1093,18 @@ namespace BinTimer
                 "SHA256 divergente", "SHA256 no coincide", "SHA256 différent", "SHA256 diverso",
                 "SHA256 не совпадает"
             };
+            m["upNoSha"] = new string[]
+            {
+                "清单里的 SHA256 缺失或不合法，已拒绝安装（不校验就不替换）",
+                "The manifest has no valid SHA256; install refused (no verification, no replacement)",
+                "マニフェストの SHA256 が無い／不正なためインストールを中止しました（検証できない限り置換しません）",
+                "매니페스트의 SHA256 이 없거나 잘못되어 설치를 거부했습니다(검증 없이는 교체하지 않음)",
+                "O manifesto não traz um SHA256 válido; instalação recusada (sem verificação, sem substituição)",
+                "El manifiesto no tiene un SHA256 válido; instalación rechazada (sin verificación no se sustituye)",
+                "SHA256 absent ou invalide dans le manifeste ; installation refusée (pas de vérification, pas de remplacement)",
+                "SHA256 assente o non valido nel manifest; installazione rifiutata (senza verifica non si sostituisce)",
+                "В манифесте нет корректного SHA256 — установка отклонена (без проверки не заменяем)"
+            };
             m["upTooLarge"] = new string[]
             {
                 "响应过大", "response too large", "応答が大きすぎます", "응답이 너무 큽니다",
@@ -1177,6 +1272,11 @@ namespace BinTimer
                 "结论: {0}", "Result: {0}", "結果: {0}", "결과: {0}", "Resultado: {0}", "Resultado: {0}",
                 "Résultat : {0}", "Esito: {0}", "Итог: {0}"
             };
+            m["chkNotes"] = new string[]
+            {
+                "更新说明: {0}", "Release notes: {0}", "更新内容: {0}", "업데이트 내용: {0}",
+                "Novidades: {0}", "Novedades: {0}", "Nouveautés : {0}", "Novità: {0}", "Что нового: {0}"
+            };
             m["chkHasUpdate"] = new string[]
             {
                 "有新版本", "update available", "新しいバージョンあり", "새 버전 있음",
@@ -1250,6 +1350,25 @@ namespace BinTimer
                 "替换失败: {0}", "Replace failed: {0}", "置換失敗: {0}", "교체 실패: {0}",
                 "Falha na substituição: {0}", "Fallo al reemplazar: {0}", "Échec du remplacement : {0}",
                 "Sostituzione non riuscita: {0}", "Не удалось заменить: {0}"
+            };
+            m["updLeftoverTitle"] = new string[]
+            {
+                "上次更新没装上去", "Last update was not applied", "前回の更新は適用されていません",
+                "지난 업데이트가 적용되지 않았습니다", "A atualização anterior não foi aplicada",
+                "La actualización anterior no se aplicó", "La mise à jour précédente n'a pas été appliquée",
+                "L'aggiornamento precedente non è stato applicato", "Прошлое обновление не применилось"
+            };
+            m["updLeftover"] = new string[]
+            {
+                "新版本没能覆盖旧程序（通常是 exe 正被占用）。现在跑的仍是旧版本，可在托盘「检查更新」里重试。",
+                "The new version could not replace the old exe (usually because the file was in use). You are still on the old build — retry via \"Check for updates\" in the tray menu.",
+                "新しい exe が旧ファイルを置き換えられませんでした（多くの場合、使用中だったため）。現在は旧バージョンのままです。トレイの「更新を確認」から再試行してください。",
+                "새 exe 가 기존 파일을 교체하지 못했습니다(대부분 사용 중이었기 때문). 지금은 이전 버전으로 실행 중이며, 트레이의 \"업데이트 확인\"에서 다시 시도할 수 있습니다.",
+                "O novo exe não conseguiu substituir o antigo (normalmente porque o arquivo estava em uso). Você continua na versão antiga — tente de novo em \"Verificar atualizações\" no menu da bandeja.",
+                "El nuevo exe no pudo reemplazar al anterior (normalmente porque el archivo estaba en uso). Sigues en la versión antigua: reintenta desde \"Buscar actualizaciones\" en el menú de la bandeja.",
+                "Le nouvel exe n'a pas pu remplacer l'ancien (souvent parce que le fichier était utilisé). Vous êtes toujours sur l'ancienne version — réessayez via « Rechercher des mises à jour » dans le menu.",
+                "Il nuovo exe non ha potuto sostituire il vecchio (di solito perché il file era in uso). Stai ancora usando la versione precedente: riprova da \"Verifica aggiornamenti\" nel menu.",
+                "Новый exe не смог заменить старый (обычно потому, что файл был занят). Сейчас работает прежняя версия — повторите через «Проверить обновления» в меню в трее."
             };
             m["nameUnknown"] = new string[]
             {

@@ -33,9 +33,15 @@ dotnet test tests/BinTimer.Tests/BinTimer.Tests.csproj --verbosity minimal
 ./verify.ps1 -Tag v1.6.0  # 多校验一项：tag 与 version.json 版本号相同
 ```
 
-它会检查：tag == `version.json` 的 `version`、`dist/BinTimer.exe` 的大小与 SHA256 与清单一致、`FileVersion` 与 `AssemblyInfo` 版本一致、`dist/BinTimer.bin`（jsDelivr 镜像）与 exe 完全相同、清单里的下载地址都指向当前版本。CI 每次 push 都会跑一遍，打 tag 时带 `-Tag`。
+它会检查：tag == `version.json` 的 `version`、`dist/BinTimer.exe` 的大小与 SHA256 与清单一致、`FileVersion` 与 `AssemblyInfo` 版本一致、`dist/BinTimer.bin`（jsDelivr 镜像）与 exe 完全相同、清单里的下载地址都指向当前版本、`Lang.cs` 的 key 定义与实际使用一一对应、九语更新说明齐全，以及 9 份 README 顶部的语言行是否把其余 8 份都链上且目标文件真的存在。CI 每次 push 都会跑一遍，打 tag 时带 `-Tag`。
+
+改 README 语言行时留意这条校验：文件名拼错、漏链一种语言、同一个链接重复，`verify.ps1` 都会直接报失败，不用等线上发现「点了不跳转」。
 
 发版只有一条主线：**`release.ps1` 改版本号 → 编译 → 生成 `dist/` 与 `version.json`**，tag 必须与之一致。不要手工改 `version.json` 或 `dist/`。
+
+更新说明按语言分列：在 `release-notes\<版本>\` 下放 `zh.txt`、`en.txt`、`ja.txt`…（zh / en 必填，其余缺译回落英文），`release.ps1` 会合并成 `notes_i18n`；老客户端读的单条 `notes` 会自动填中文。详见 [release-notes/README.md](release-notes/README.md)。
+
+> 没有说明目录时 `release.ps1` 会直接报错退出（避免发出空 `notes` 的清单），CI 打 tag 也会跟着失败。最省事的做法：`copy release-notes\1.6.0 release-notes\1.7.0`，再改内容。
 
 ## 目录约定
 

@@ -59,7 +59,7 @@ jobs:
         shell: pwsh
         run: |
           $version = $env:GITHUB_REF -replace 'refs/tags/v',''
-          ./release.ps1 -Version $version
+          ./release.ps1 -Version $version -PackageOnly
 
       - name: Create Release
         uses: softprops/action-gh-release@v2

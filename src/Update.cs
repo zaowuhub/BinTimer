@@ -36,14 +36,14 @@ namespace BinTimer
     {
         /// <summary>
         /// 版本清单地址，按顺序尝试，第一个能通的胜出。
-        /// GitHub 源站最权威放第一；其次是 jsDelivr 的两个 CDN 节点（国内可通，但可能有几分钟缓存延迟）；
-        /// 官网镜像放最后——它当前返回 404，留着只当站点恢复后的兜底，不影响正常检查速度。
+        /// GitHub 源站最权威放第一；其次是 jsDelivr 的两个 CDN 节点（国内可通，但可能有几分钟缓存延迟）。
+        /// 官网 zaowuhub.com/bintimer/ 长期 404，已从列表移除——留着每次兜底都要白等一个超时。
+        /// 站内以后真要自建镜像，用 BINTIMER_MANIFEST 环境变量指过去即可，不用改代码。
         /// </summary>
         private static readonly string[] ManifestUrls = new string[] {
             "https://raw.githubusercontent.com/zaowuhub/BinTimer/main/version.json",
             "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json",
-            "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json",
-            "https://zaowuhub.com/bintimer/version.json"
+            "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json"
         };
 
         static Updater()
@@ -134,20 +134,21 @@ namespace BinTimer
                 return null;
             }
 
+            // 清单解析（含按语言挑更新说明）放在 Manifest.cs，纯逻辑、有单测
+            ManifestInfo mf = Manifest.Parse(json, Lang.Code);
+
             UpdateInfo info = new UpdateInfo();
-            string ver = Value(json, "version");
             Version remote;
-            if (!Version.TryParse(ver, out remote))
+            if (!Version.TryParse(mf.VersionText, out remote))
             {
-                err = Lang.F("upBadVersion", ver == null ? Lang.T("valEmpty") : ver);
+                err = Lang.F("upBadVersion", mf.VersionText.Length == 0 ? Lang.T("valEmpty") : mf.VersionText);
                 return null;
             }
             info.Version = remote;
-            info.Notes = (Value(json, "notes") ?? "").Replace("\\n", "\r\n").Trim();
-            info.Sha256 = (Value(json, "sha256") ?? "").Trim();
-            long size;
-            if (long.TryParse(Value(json, "size") ?? "", out size)) info.Size = size;
-            info.Urls = Array(json, "urls");
+            info.Notes = mf.Notes;
+            info.Sha256 = mf.Sha256;
+            info.Size = mf.Size;
+            info.Urls = mf.Urls;
 
             UpdateProbe probe = new UpdateProbe();
             probe.Info = info;
@@ -176,6 +177,16 @@ namespace BinTimer
             file = null;
             err = null;
             List<string> errors = new List<string>();
+
+            // 清单没有合法 SHA256 就直接拒绝：宁可这次不更新，也不能把未校验的 exe 换进程序目录。
+            // （以前写法是「有就校验、没有就跳过」，等于给了绕过校验的口子。）
+            if (!IsSha256(info.Sha256))
+            {
+                err = Lang.T("upNoSha");
+                Log.Warn("manifest sha256 missing or invalid, update refused");
+                return false;
+            }
+
             string path = Path.Combine(Path.GetTempPath(), "BinTimer-v" + Short(info.Version) + ".exe");
 
             foreach (string url in info.Urls)
@@ -197,7 +208,6 @@ namespace BinTimer
                         Log.Warn(why);
                         continue;
                     }
-                    if (info.Sha256.Length >= 32)
                     {
                         string sha = Sha256(data);
                         if (!string.Equals(sha, info.Sha256, StringComparison.OrdinalIgnoreCase))
@@ -262,6 +272,8 @@ namespace BinTimer
             sb.AppendLine("if not errorlevel 1 goto done");
             sb.AppendLine("set /a n+=1");
             sb.AppendLine("if %n% lss 10 (ping -n 2 127.0.0.1 >nul & goto retry)");
+            // 10 次都换不掉（多半是 exe 被占用）：留个标记，下次启动时告诉用户「没升上去」，别让人以为成功了
+            sb.AppendLine("echo %DATE% %TIME%>>\"" + FailedMarkerPath + "\"");
             sb.AppendLine(":done");
             sb.AppendLine("start \"\" \"" + exe + "\"");
             sb.AppendLine("del \"%~f0\"");
@@ -282,6 +294,34 @@ namespace BinTimer
             {
                 err = Lang.F("upScriptFail", ex.Message);
                 return false;
+            }
+        }
+
+        /// <summary>自替换脚本没换成功时留下的标记文件（由 .cmd 写入）。</summary>
+        public static string FailedMarkerPath
+        {
+            get { return Path.Combine(Path.GetTempPath(), "bintimer-update-failed.txt"); }
+        }
+
+        /// <summary>
+        /// 读走「上次更新没换成」的标记：有内容就说明 exe 曾被占用、版本没变。
+        /// 读完立刻删除，只提示一次。返回值 null = 没有标记；"" = 有标记但内容为空。
+        /// </summary>
+        public static string TakeFailedMarker()
+        {
+            try
+            {
+                if (!File.Exists(FailedMarkerPath)) return null;
+                string text = "";
+                try { text = File.ReadAllText(FailedMarkerPath, Encoding.Default).Trim(); }
+                catch { }
+                try { File.Delete(FailedMarkerPath); }
+                catch { }
+                return text;
+            }
+            catch
+            {
+                return null;
             }
         }
 
@@ -309,6 +349,12 @@ namespace BinTimer
                 foreach (byte b in hash) sb.Append(b.ToString("x2"));
                 return sb.ToString();
             }
+        }
+
+        /// <summary>清单里的 sha256 是否成形：64 位十六进制，别的一律当没有。</summary>
+        public static bool IsSha256(string s)
+        {
+            return Manifest.IsSha256(s);
         }
 
         // ---------- HTTP ----------
@@ -352,73 +398,6 @@ namespace BinTimer
                 }
                 return ms.ToArray();
             }
-        }
-
-        // ---------- 极简 JSON 读取（只认本清单用到的几个字段） ----------
-
-        private static string Value(string json, string key)
-        {
-            string token = "\"" + key + "\"";
-            int i = json.IndexOf(token, StringComparison.Ordinal);
-            if (i < 0) return null;
-            i = json.IndexOf(':', i + token.Length);
-            if (i < 0) return null;
-            i++;
-            while (i < json.Length && (json[i] == ' ' || json[i] == '\r' || json[i] == '\n' || json[i] == '\t')) i++;
-            if (i >= json.Length) return null;
-
-            if (json[i] == '"')
-            {
-                i++;
-                StringBuilder sb = new StringBuilder();
-                while (i < json.Length && json[i] != '"')
-                {
-                    if (json[i] == '\\' && i + 1 < json.Length)
-                    {
-                        i++;
-                        char c = json[i];
-                        if (c == 'n') sb.Append('\n');
-                        else if (c == 'r') sb.Append('\r');
-                        else if (c == 't') sb.Append('\t');
-                        else sb.Append(c);
-                    }
-                    else sb.Append(json[i]);
-                    i++;
-                }
-                return sb.ToString();
-            }
-
-            int start = i;
-            while (i < json.Length && "-0123456789.".IndexOf(json[i]) >= 0) i++;
-            return json.Substring(start, i - start);
-        }
-
-        private static string[] Array(string json, string key)
-        {
-            List<string> list = new List<string>();
-            string token = "\"" + key + "\"";
-            int i = json.IndexOf(token, StringComparison.Ordinal);
-            if (i < 0) return list.ToArray();
-            i = json.IndexOf('[', i);
-            if (i < 0) return list.ToArray();
-
-            while (i < json.Length)
-            {
-                i++;
-                while (i < json.Length && json[i] != '"' && json[i] != ']') i++;
-                if (i >= json.Length || json[i] == ']') break;
-                i++;
-                StringBuilder sb = new StringBuilder();
-                while (i < json.Length && json[i] != '"')
-                {
-                    if (json[i] == '\\' && i + 1 < json.Length) i++;
-                    sb.Append(json[i]);
-                    i++;
-                }
-                string v = sb.ToString().Trim();
-                if (v.Length > 0) list.Add(v);
-            }
-            return list.ToArray();
         }
     }
 }

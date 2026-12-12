@@ -74,6 +74,11 @@ namespace BinTimer
         /// <summary>BinTimer.exe --sysclean-worker [小时]：以 SYSTEM 身份跑一次清空，再把结果写盘。</summary>
         public static int RunWorker(double keepHours)
         {
+            // 先写一个「已开工」占位：主进程靠它区分「worker 还在删」和「根本没起来」，
+            // 否则大回收站清理到一半，主进程会把还在跑当成失败。
+            try { File.WriteAllText(ResultPath, "RUNNING", new UTF8Encoding(false)); }
+            catch { }
+
             string text;
             try
             {
@@ -94,6 +99,18 @@ namespace BinTimer
             catch
             {
             }
+
+            // 自己把这次的一次性任务删掉：主进程即便被强杀/断电，也不会留下 SYSTEM 任务。
+            // SYSTEM 身份删自己的任务不需要额外权限，失败也不影响清理结果。
+            try
+            {
+                string dump;
+                Exec(Schtasks, "/Delete /TN \"" + TaskName + "\" /F", out dump);
+            }
+            catch
+            {
+            }
+
             return 0;
         }
 
@@ -214,11 +231,15 @@ namespace BinTimer
 
                 // 计划任务的动作直接是 "exe" --sysclean-worker [小时] [语言]（引号转义后由 schtasks 落库），
                 // 不需要中间脚本，避免留下临时文件。语言要显式传：SYSTEM 身份读不到用户的 config.ini。
+                //
+                // /ST 故意填 00:00（今天已过）：ONCE 触发器只为「让任务能建出来」，真正执行靠下面的 /Run。
+                // 以前填 23:59，一旦主进程在 /Run 之后被强杀，残留任务会在当晚 23:59 再以 SYSTEM 清一次；
+                // 用过去的时刻，schtasks 只给个警告、Next Run Time = N/A，残留任务永不自己触发。
                 string action = "/TR \"\\\"" + Application.ExecutablePath + "\\\" " + WorkerArg + " " +
                                 keepHours.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) +
                                 " " + Lang.Code + "\"";
                 string createArgs = "/Create /TN \"" + TaskName + "\" " + action +
-                                    " /SC ONCE /ST 23:59 /RU SYSTEM /RL HIGHEST /F";
+                                    " /SC ONCE /ST 00:00 /RU SYSTEM /RL HIGHEST /F";
                 if (Exec(Schtasks, createArgs, out outp) != 0)
                 {
                     message = Lang.F("cleanTaskCreateFail", Short(outp));
@@ -231,17 +252,25 @@ namespace BinTimer
                     return false;
                 }
 
-                // 等 worker 写出结果（最多 40 秒）
+                // 等 worker 写出结果：回收站里几万个条目时，光删除本身就要几十秒，
+                // 窗口必须和外层 Launch 的 180 秒对齐，否则会出现「worker 还在删、这里已判失败」。
+                // worker 开工时会先写 RUNNING 占位，看到它说明进度正常，接着等。
                 string result = null;
-                for (int i = 0; i < 130; i++)
+                for (int waited = 0; waited < 150000; waited += 300)
                 {
                     Thread.Sleep(300);
-                    if (File.Exists(ResultPath))
+                    string raw = null;
+                    try
                     {
-                        try { result = File.ReadAllText(ResultPath, Encoding.UTF8).Trim(); }
-                        catch { }
-                        if (!string.IsNullOrEmpty(result)) break;
+                        if (File.Exists(ResultPath)) raw = File.ReadAllText(ResultPath, Encoding.UTF8).Trim();
                     }
+                    catch
+                    {
+                    }
+                    if (string.IsNullOrEmpty(raw)) continue;
+                    if (string.Equals(raw, "RUNNING", StringComparison.Ordinal)) continue;
+                    result = raw;
+                    break;
                 }
 
                 if (string.IsNullOrEmpty(result))
@@ -274,7 +303,7 @@ namespace BinTimer
                 {
                     message = Lang.T("cleanNothing");
                 }
-                if (!string.IsNullOrEmpty(first) && message.Length < 100) message += "：" + first;
+                if (!string.IsNullOrEmpty(first) && message.Length < 100) message += Lang.T("sep") + first;
                 return false;
             }
             catch (Exception ex)
@@ -309,8 +338,10 @@ namespace BinTimer
 
                 using (Process p = Process.Start(psi))
                 {
-                    string o = p.StandardOutput.ReadToEnd();
-                    string e = p.StandardError.ReadToEnd();
+                    // stdout / stderr 必须同时异步读：先读完一个再读另一个，
+                    // 一旦另一路把管道缓冲写满，两个进程会互相等住。
+                    System.Threading.Tasks.Task<string> outTask = p.StandardOutput.ReadToEndAsync();
+                    System.Threading.Tasks.Task<string> errTask = p.StandardError.ReadToEndAsync();
                     if (!p.WaitForExit(20000))
                     {
                         try { p.Kill(); }
@@ -318,6 +349,8 @@ namespace BinTimer
                         output = "timeout";
                         return -1;
                     }
+                    string o = outTask.Result;
+                    string e = errTask.Result;
                     output = string.IsNullOrEmpty(o) ? e : o;
                     return p.ExitCode;
                 }

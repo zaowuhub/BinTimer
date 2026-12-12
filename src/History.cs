@@ -72,10 +72,24 @@ namespace BinTimer
                 {
                     lines.RemoveRange(0, lines.Count - MaxEntries);
                 }
-                File.WriteAllLines(FilePath, lines.ToArray(), new UTF8Encoding(false));
+
+                // 先写临时文件再原子替换。直接覆盖原文件时，如果正好被结束进程
+                // （更新替换 exe、断电、任务管理器强杀），history.log 会剩半截甚至变空，历史全丢。
+                string tmp = FilePath + ".tmp";
+                File.WriteAllLines(tmp, lines.ToArray(), new UTF8Encoding(false));
+                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null);
+                else File.Move(tmp, FilePath);
             }
             catch
             {
+                try
+                {
+                    string tmp = FilePath + ".tmp";
+                    if (File.Exists(tmp)) File.Delete(tmp);
+                }
+                catch
+                {
+                }
             }
         }
 
@@ -217,8 +231,9 @@ namespace BinTimer
         /// 解析老版本的成品文字原因，例如「容量达到上限·保留66项」「容量达到上限·SYSTEM」
         /// 「被拦截：360安全卫士」「Blocked by X · kept 66」。
         /// 认不出来的原样保留在 Legacy 里，按当时的语言显示。
+        /// internal 而不是 private：单测直接喂老文案，不必先造一个 history.log。
         /// </summary>
-        private static void TranslateLegacy(string raw, Entry e)
+        internal static void TranslateLegacy(string raw, Entry e)
         {
             e.Code = "";
             e.Arg = "";

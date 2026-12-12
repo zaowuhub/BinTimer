@@ -35,6 +35,18 @@ namespace BinTimer
         public const int CurrentConfigVersion = 1;
         public int ConfigVersion = CurrentConfigVersion;
 
+        // 取值范围：界面数字框和 Normalize() 共用这一份，避免两边各写一套之后悄悄漂移。
+        public const int MinIntervalSec = 5;
+        public const int MaxIntervalSec = 3600;
+        public const double MinSizeMB = 1;
+        public const double MaxSizeMB = 1024000;      // ~1 TB，和界面数字框上限一致
+        public const long MinCount = 1;
+        public const long MaxCount = 10000000;
+        public const double MinHours = 1;
+        public const double MaxHours = 8760;          // 1 年
+        public const int MinKeepHours = 0;
+        public const int MaxKeepHours = 720;          // 30 天
+
         public static string ConfigDir
         {
             get
@@ -49,6 +61,9 @@ namespace BinTimer
                 return dir;
             }
         }
+
+        /// <summary>本次进程是不是第一次运行（读取时还没有 config.ini），用来决定要不要弹一次引导气泡。</summary>
+        public static bool IsFirstRun { get; private set; }
 
         public static string ConfigPath
         {
@@ -80,7 +95,10 @@ namespace BinTimer
             {
                 if (!File.Exists(ConfigPath))
                 {
+                    // 全新安装：界面语言跟着系统走，别让英文用户先看到一屏中文
+                    c.Language = Lang.SystemDefault();
                     c.LastClean = DateTime.Now;
+                    IsFirstRun = true;
                     c.Save();
                     return c;
                 }
@@ -104,7 +122,7 @@ namespace BinTimer
                     switch (key)
                     {
                         case "enabled": c.Enabled = ToBool(val, c.Enabled); break;
-                        case "interval": c.CheckIntervalSec = Clamp(ToInt(val, c.CheckIntervalSec), 5, 3600); break;
+                        case "interval": c.CheckIntervalSec = ToInt(val, c.CheckIntervalSec); break;
                         case "rule_size": c.RuleSize = ToBool(val, c.RuleSize); break;
                         case "size_mb": c.SizeMB = ToDouble(val, c.SizeMB); break;
                         case "rule_count": c.RuleCount = ToBool(val, c.RuleCount); break;
@@ -113,8 +131,11 @@ namespace BinTimer
                         case "hours": c.Hours = ToDouble(val, c.Hours); break;
                         case "notify": c.Notify = ToBool(val, c.Notify); break;
                         case "keep_recent": c.KeepRecent = ToBool(val, c.KeepRecent); break;
-                        case "keep_hours": c.KeepHours = Clamp(ToInt(val, c.KeepHours), 0, 720); break;
-                        case "system_mode": c.SystemMode = ToBool(val, c.SystemMode); break;
+                        case "keep_hours": c.KeepHours = ToInt(val, c.KeepHours); break;
+                        // Save() 写的是 SystemMode=（无下划线），这里必须两种都认：
+                        // 否则"以管理员身份清理"的开关存了却读不回来，重启就变回关闭。
+                        case "system_mode":
+                        case "systemmode": c.SystemMode = ToBool(val, c.SystemMode); break;
                         case "auto_update": c.AutoUpdate = ToBool(val, c.AutoUpdate); break;
                         case "language": c.Language = Lang.IsKnown(val.Trim().ToLowerInvariant()) ? val.Trim().ToLowerInvariant() : "zh"; break;
                         case "last_clean": c.LastClean = ToDate(val); break;
@@ -132,6 +153,15 @@ namespace BinTimer
             {
                 Migrate(c, c.ConfigVersion);
                 c.ConfigVersion = CurrentConfigVersion;
+            }
+
+            c.Normalize();
+            if (c.NormalizeLog.Length > 0 && c.NormalizeLog != _lastClampNote)
+            {
+                // 明确留痕：用户手改的值被拉回边界时，能在 debug.log 里看到原因。
+                // 一次运行里 Load 会被调用多次，同样的内容只记一条，免得刷屏。
+                _lastClampNote = c.NormalizeLog;
+                Log.Warn("config out of range, clamped: " + c.NormalizeLog);
             }
 
             // 安全兜底：没有上次清理时间（首次安装/配置被清空）时不立即触发，
@@ -159,10 +189,15 @@ namespace BinTimer
             }
         }
 
-        public void Save()
+        /// <summary>
+        /// 落盘。返回是否真的写成功——写失败时必须让界面知道：
+        /// 之前是静默吞掉、界面照样提示「保存成功」，用户重启后发现设置全回退，且查不到原因。
+        /// </summary>
+        public bool Save()
         {
             try
             {
+                Normalize();
                 StringBuilder sb = new StringBuilder();
                 sb.AppendLine("; " + Lang.T("cfgHeader"));
                 sb.AppendLine("[General]");
@@ -191,11 +226,34 @@ namespace BinTimer
                     ? ""
                     : LastUpdateCheck.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
 
-                File.WriteAllText(ConfigPath, sb.ToString(), new UTF8Encoding(true));
+                // 先写临时文件再原子替换：直接覆盖时若在写入中途被结束进程或断电，
+                // config.ini 会剩半截，下次启动整份配置回默认值（用户所有设置丢失）。
+                string tmp = ConfigPath + ".tmp";
+                File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(true));
+                if (File.Exists(ConfigPath))
+                {
+                    try
+                    {
+                        File.Replace(tmp, ConfigPath, null);
+                    }
+                    catch (IOException)
+                    {
+                        // 极少数文件系统不支持 Replace：退化成先删后改名，仍有极短窗口
+                        File.Delete(ConfigPath);
+                        File.Move(tmp, ConfigPath);
+                    }
+                }
+                else
+                {
+                    File.Move(tmp, ConfigPath);
+                }
+                return true;
             }
-            catch
+            catch (Exception ex)
             {
-                // 写配置失败（权限/占用）时静默，不弹窗打扰
+                // 不弹窗打扰，但要留痕：真出问题时能一眼看出配置没写进去
+                Log.Warn("config save failed: " + ex.Message);
+                return false;
             }
         }
 
@@ -203,6 +261,49 @@ namespace BinTimer
         private static void Migrate(Config c, int oldVersion)
         {
             // 示例：1 → 2 时把某字段换算成新单位、改名键名等。
+        }
+
+        /// <summary>把界面上的容量数值换算成 MB（GB 模式 ×1024）。界面与校验共用，避免两边各算一套。</summary>
+        public static double SizeToMB(decimal value, bool inGb)
+        {
+            return inGb ? (double)value * 1024d : (double)value;
+        }
+
+        /// <summary>上一次 Normalize() 修正了哪些项（形如 "interval 99999→3600"），空串表示没改。</summary>
+        public string NormalizeLog = "";
+
+        /// <summary>本次运行里最后一条已写进日志的修正说明，用于去重。</summary>
+        private static string _lastClampNote = "";
+
+        /// <summary>
+        /// 数值范围兜底：手改 config.ini（或旧版遗留值）时把明显不合理的值拉回边界，
+        /// 避免一条规则被写成天文数字后等于失效。读取和保存前都会走一遍。
+        /// 被改动的项记到 NormalizeLog，由调用方写进日志——否则用户会以为「我明明改过」。
+        /// </summary>
+        public void Normalize()
+        {
+            StringBuilder sb = new StringBuilder();
+
+            int iv = Clamp(CheckIntervalSec, MinIntervalSec, MaxIntervalSec);
+            if (iv != CheckIntervalSec) { sb.Append("interval " + CheckIntervalSec + ">" + iv + " "); CheckIntervalSec = iv; }
+
+            double size = (double.IsNaN(SizeMB) || double.IsInfinity(SizeMB)) ? 1024 : SizeMB;
+            size = ClampD(size, MinSizeMB, MaxSizeMB);
+            if (size != SizeMB) { sb.Append("size_mb " + SizeMB.ToString("0.##", CultureInfo.InvariantCulture) + ">" + size.ToString("0.##", CultureInfo.InvariantCulture) + " "); SizeMB = size; }
+
+            long cnt = ClampL(Count, MinCount, MaxCount);
+            if (cnt != Count) { sb.Append("count " + Count + ">" + cnt + " "); Count = cnt; }
+
+            double hrs = (double.IsNaN(Hours) || double.IsInfinity(Hours)) ? 168 : Hours;
+            hrs = ClampD(hrs, MinHours, MaxHours);
+            if (hrs != Hours) { sb.Append("hours " + Hours.ToString("0.##", CultureInfo.InvariantCulture) + ">" + hrs.ToString("0.##", CultureInfo.InvariantCulture) + " "); Hours = hrs; }
+
+            int keep = Clamp(KeepHours, MinKeepHours, MaxKeepHours);
+            if (keep != KeepHours) { sb.Append("keep_hours " + KeepHours + ">" + keep + " "); KeepHours = keep; }
+
+            if (!Lang.IsKnown(Language)) { sb.Append("language " + Language + ">zh "); Language = "zh"; }
+
+            NormalizeLog = sb.ToString().Trim();
         }
 
         private static bool ToBool(string s, bool def)
@@ -248,6 +349,20 @@ namespace BinTimer
         }
 
         private static int Clamp(int v, int min, int max)
+        {
+            if (v < min) return min;
+            if (v > max) return max;
+            return v;
+        }
+
+        private static long ClampL(long v, long min, long max)
+        {
+            if (v < min) return min;
+            if (v > max) return max;
+            return v;
+        }
+
+        private static double ClampD(double v, double min, double max)
         {
             if (v < min) return min;
             if (v > max) return max;

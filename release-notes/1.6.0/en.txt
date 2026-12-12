@@ -1,0 +1,1 @@
+Added 8 UI languages: Japanese, Korean, Portuguese, Spanish, French, Italian, Russian; switch from the title-bar language menu.

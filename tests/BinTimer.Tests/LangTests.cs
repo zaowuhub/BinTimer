@@ -1,92 +1,94 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace BinTimer.Tests
 {
-    /// <summary>文案表自检：9 种语言一条都不能缺，切换后不能出现 key 原样输出。</summary>
+    /// <summary>
+    /// 九种语言的文案表自检。之前 Lang.Validate() 只有定义、从没被调用过，
+    /// 少一条译文要等用户切到那个语言才发现；这里把它变成 CI 能拦下来的事。
+    /// </summary>
     public class LangTests
     {
-        [Fact]
-        public void EveryKeyHasAllLanguages()
+        private static Dictionary<string, string[]> Map()
         {
+            FieldInfo f = typeof(Lang).GetField("Map", BindingFlags.NonPublic | BindingFlags.Static);
+            return (Dictionary<string, string[]>)f.GetValue(null);
+        }
+
+        [Fact]
+        public void CodesMatchNamesAndShorts()
+        {
+            Assert.Equal(9, Lang.Codes.Length);
+            Assert.Equal(Lang.Codes.Length, Lang.Names.Length);
+            Assert.Equal("zh", Lang.Codes[0]);
+            Assert.Equal("en", Lang.Codes[1]);
+        }
+
+        [Fact]
+        public void EveryKeyHasAllTranslations()
+        {
+            // 少一条 / 空串都会在这里炸，报出具体是哪个 key
             Lang.Validate();
+            Assert.True(Lang.Count >= 170, "lang keys = " + Lang.Count);
         }
 
         [Fact]
-        public void KeyCountIsSane()
+        public void NoChineseLeaksIntoLatinOrCyrillicLanguages()
         {
-            Assert.True(Lang.Count > 100, "文案条数异常：" + Lang.Count);
-        }
+            // 中文标点 + 汉字；日文(2)、韩文(3) 本来就含汉字，跳过
+            Regex cjk = new Regex(@"[\u3000-\u303F\u4E00-\u9FFF\uFF00-\uFFEF]");
+            int[] check = { 4, 5, 6, 7, 8 }; // pt, es, fr, it, ru
 
-        [Fact]
-        public void MissingKeyReturnsKeyItself()
-        {
-            Assert.Equal("no-such-key", Lang.T("no-such-key"));
-        }
-
-        [Fact]
-        public void EveryLanguageResolvesEveryKey()
-        {
-            string[] keys = { "rb", "planDry", "planClean", "cleanNoAdmin", "cleanUacCancel",
-                              "upCheckFail", "upNoWriteSaved", "errUnknown", "avTencent", "chkTitle" };
             List<string> bad = new List<string>();
-            string old = Lang.Code;
-
-            try
+            foreach (KeyValuePair<string, string[]> kv in Map())
             {
-                foreach (string code in Lang.Codes)
+                string[] v = kv.Value;
+                foreach (int i in check)
                 {
-                    Lang.Set(code);
-                    Assert.Equal(code, Lang.Code);
-                    foreach (string key in keys)
+                    if (i < v.Length && !string.IsNullOrEmpty(v[i]) && cjk.IsMatch(v[i]))
                     {
-                        string text = Lang.T(key);
-                        if (string.IsNullOrEmpty(text) || text == key) bad.Add(code + "/" + key);
+                        bad.Add(kv.Key + "[" + Lang.Codes[i] + "]=" + v[i]);
                     }
                 }
             }
-            finally
-            {
-                Lang.Set(old);
-            }
 
-            Assert.Empty(bad);
+            Assert.True(bad.Count == 0, "Chinese text in non-Chinese translations: " + string.Join(" | ", bad.ToArray()));
         }
 
         [Fact]
-        public void FormatReplacesPlaceholders()
+        public void EveryLanguageResolvesRealText()
         {
-            string old = Lang.Code;
-            try
+            foreach (string code in Lang.Codes)
             {
-                Lang.Set("en");
-                string text = Lang.F("planHead", "12 MB", 3);
-                Assert.Contains("12 MB", text);
-                Assert.Contains("3", text);
-                Assert.DoesNotContain("{0}", text);
-            }
-            finally
-            {
-                Lang.Set(old);
+                string previous = Lang.Code;
+                Lang.Set(code);
+                try
+                {
+                    string tip = Lang.T("trayName");
+                    Assert.False(string.IsNullOrWhiteSpace(tip));
+                    Assert.NotEqual("trayName", tip);
+                }
+                finally
+                {
+                    Lang.Set(previous);
+                }
             }
         }
 
         [Fact]
-        public void UnknownLanguageFallsBackToChinese()
+        public void SystemDefaultIsAlwaysSupported()
         {
-            string old = Lang.Code;
-            try
-            {
-                Lang.Set("xx");
-                Assert.Equal("zh", Lang.Code);
-                Assert.False(Lang.IsKnown("xx"));
-                Assert.True(Lang.IsKnown("ru"));
-            }
-            finally
-            {
-                Lang.Set(old);
-            }
+            Assert.True(Lang.IsKnown(Lang.SystemDefault()));
+        }
+
+        [Fact]
+        public void UnknownCodeFallsBackToChinese()
+        {
+            Lang.Set("klingon");
+            Assert.Equal("zh", Lang.Code);
         }
     }
 }

@@ -100,6 +100,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 | `--sysclean-worker [시간]` | SYSTEM 측 실제 삭제(작업에서 호출, 수동 실행 권장하지 않음) |
 | `--update-check` | 업데이트만 확인, 창 없음. 결과는 `%APPDATA%\BinTimer\update-check.txt` |
 | `--update-apply` | 자동 업데이트: 다운로드 → 검증 → 교체 → 재시작, 일괄 업그레이드용 |
+| `--diag` | 진단 패키지를 바탕 화면에 내보내고 경로는 debug.log 와 diagnostics-path.txt 에 기록 (창 없음) |
 
 ## 설정
 
@@ -112,7 +113,7 @@ Interval=60        ; 점검 간격(초)
 Notify=1           ; 정리 후 알림풍선
 SystemMode=0       ; 1 = 관리자 권한으로 정리(매번 권한 확인)
 Auto_Update=1      ; 1 = 시작 후 하루 한 번 자동 업데이트 확인 / 0 = 완전 오프라인
-Language=zh        ; UI 언어: zh / en / ja / ko / pt / es / fr / it / ru(제목 표시줄 메뉴로도 전환 가능)
+Language=zh        ; UI 언어: zh / en / ja / ko / pt / es / fr / it / ru (첫 실행은 시스템 언어를 따르고, 이후에는 선택을 기억)
 
 [Rules]
 Rule_Size=1        ; 용량 규칙 ON/OFF
@@ -138,12 +139,40 @@ Last_Update_Check=... ; 마지막 업데이트 확인 시각(자동 기록)
 <details>
 <summary>펼치기: 확인 → 다운로드 → 검증 → 자체 교체 흐름</summary>
 
-1. **목록 조회**: 4개 주소를 순서대로 시도해 처음 응답한 주소를 사용
+1. **매니페스트 조회**: URL 3개를 순서대로 시도하고 처음 응답한 것을 사용합니다 (GitHub 원본 → jsDelivr → jsDelivr 예비)
 2. **버전 비교**: 목록의 `version`이 `AssemblyVersion`보다 클 때만 새 버전으로 간주
 3. **다운로드**: `urls`를 순서대로 시도, 성공하면 중단
 4. **검증**: 다운로드 파일의 SHA256을 `sha256`과 비교, 불일치 시 폐기(탈취·중간 절단 방지)
 5. **자체 교체**: 새 exe를 `%TEMP%`에 쓰고 `.cmd` 생성. 4초 대기 → `move /y`로 덮어쓰기(최대 10회 재시도) → 재시작 → 자기 삭제
 6. **실패 시 방해 없음**: 네트워크 불통·404·검증 실패는 로그 한 줄만 남기고 파일을 바꾸지 않음
+
+```json
+{
+  "version": "1.6.0",
+  "date": "2026-12-11",
+  "size": 285184,
+  "sha256": "10545716…",
+  "notes": "what's new, shown in the update dialog (older clients read only this one)",
+  "notes_i18n": {
+    "zh": "新增 8 种界面语言，标题栏可一键切换",
+    "en": "Added 8 UI languages, switchable from the title bar",
+    "ja": "UI を 8 言語に拡張、タイトルバーから切り替え可能",
+    "ko": "UI 언어 8개 추가, 제목 표시줄에서 전환 가능",
+    "pt": "Adicionados 8 idiomas de interface, com troca na barra de título",
+    "es": "Añadidos 8 idiomas de interfaz, con cambio desde la barra de título",
+    "fr": "8 langues d'interface ajoutées, à basculer depuis la barre de titre",
+    "it": "Aggiunte 8 lingue dell'interfaccia, selezionabili dalla barra del titolo",
+    "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
+  },
+  "urls": [
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+  ]
+}
+```
+
+`notes_i18n` 은 UI 언어로 선택되며, 없으면 `en` → `zh` → 단일 `notes` 순으로 대체됩니다. 9개 키는 모두 선택 사항이지만 `zh` 와 `en` 은 넣어 주세요(`verify.ps1` 이 검사합니다).
 
 > 미러에는 `BinTimer.bin`을 둡니다. jsDelivr이 `.exe`를 배포하지 않아 같은 바이너리의 확장자만 바꾼 것으로, SHA256으로 내용이 동일함을 확인할 수 있습니다.
 
@@ -194,6 +223,11 @@ BinTimer/
 ├─ docs/                 # 언어별 색인 + 상세 매뉴얼(중국어)
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          # 업데이트 목록(자동 생성)
+├─ tests/BinTimer.Tests/   # 순수 로직 단위 테스트 (dotnet test: 파싱 / 설정 / 기록 / 언어)
+├─ release-notes/<ver>/    # 버전별 9개 언어 업데이트 설명 (release.ps1이 notes_i18n에 기록)
+├─ verify.ps1              # 릴리스 일관성 검사 (매니페스트 · 미러 · 언어 키 · README 링크)
+├─ CONTRIBUTING.md         # 기여 및 릴리스 안내
+├─ .github/workflows/      # CI: push 시 빌드/테스트/검사, 태그 시 Release 게시
 └─ LICENSE
 ```
 
@@ -214,13 +248,23 @@ BinTimer/
 권한 거부·파일 사용 중·보안 소프트웨어 차단이 대표적입니다. 어떤 사유인지 명시하고 대책을 제시합니다. 진전이 없으면 자동으로 일시 정지하며 빈 회전하지 않습니다.
 
 **exe를 옮기면 다시 설정해야 하나요?**
-설정은 `%APPDATA%\BinTimer`에 있어 사용자를 따라다니므로 exe 이동은 영향을 주지 않습니다. 다만 시작 프로그램 경로는 무효화되어 다시 체크해야 합니다.
+설정은 `%APPDATA%\BinTimer`에 있어 사용자를 따라다니므로 exe 이동은 영향을 주지 않습니다. 자동 시작도 유지됩니다: 다음 실행 때 레지스트리가 이전 경로를 가리키면 현재 exe 로 고쳐 씁니다(`debug.log` 에 `autostart path repaired` 한 줄 기록).
+
+**「알 수 없는 게시자」라고 나오거나 SmartScreen 이 막는 것은 위험해서인가요?**
+아닙니다. 개인 오픈소스 프로젝트라 코드 서명 인증서를 구매하지 않았고(무료 도구 사용자에게 비용을 떠넘길 이유가 없습니다), 서명되지 않은 exe 에는 Windows 가 항상 이 경고를 표시합니다. 확인하려면 [Releases](../../releases/latest) 또는 저장소 루트의 [`version.json`](version.json) 에 있는 `sha256` 과 아래 명령 결과를 비교하세요.
+
+```powershell
+(Get-FileHash .\BinTimer.exe -Algorithm SHA256).Hash.ToLower()
+```
+
+값이 같으면 전송 중에 변경되지 않았습니다. 「추가 정보 → 실행」으로 시작하면 됩니다.
 
 ## 알려진 제한
 
 - 로컬 접근 드라이브의 `$Recycle.Bin`만 처리합니다. 독점 잠금 파일은 건너뛰며 재부팅 후 정리되는 경우가 많습니다
 - 더 높은 권한이 필요한 항목은 관리자 모드를 켠 경우가 아니면 상승 없이 건너뜁니다
 - 보호 기간은 휴지통 자체의 `$I` 메타데이터에 의존합니다. `$I` 짝이 없는 '반삭제' 잔류물은 시각을 읽을 수 없어 정리 가능으로 처리됩니다
+- UI는 고정 픽셀로 직접 그리며 모니터별 배율을 지원하지 않습니다. 125%/150% 배율에서도 레이아웃은 틀어지지 않지만 100% 크기로 그려져 작게 보입니다
 
 ## 업데이트 기록
 

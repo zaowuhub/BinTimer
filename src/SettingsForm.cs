@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Globalization;
 using System.Threading;
@@ -57,6 +57,7 @@ namespace BinTimer
         private readonly System.Windows.Forms.Timer _toastTimer = new System.Windows.Forms.Timer();
 
         private bool _cleaning;
+        private bool _unitHooked;      // 容量单位切换的回调只挂一次
         private long _sizeBefore;
         private long _countBefore;
 
@@ -76,11 +77,11 @@ namespace BinTimer
             _lblNow.BackColor = Color.Transparent;
             _lblNow.AutoSize = false;
             _lblNow.TextAlign = ContentAlignment.MiddleLeft;
-            _lblNow.SetBounds(12, 26, 178, 20);
+            _lblNow.SetBounds(Ui.Px(12), Ui.Px(26), Ui.Px(178), Ui.Px(20));
             Content.Controls.Add(_lblNow);
 
             _lnkHistory = new PsLink();
-            _lnkHistory.SetBounds(188, 27, 86, 18);
+            _lnkHistory.SetBounds(Ui.Px(188), Ui.Px(27), Ui.Px(86), Ui.Px(18));
             _lnkHistory.Click += delegate
             {
                 using (HistoryForm h = new HistoryForm())
@@ -93,17 +94,17 @@ namespace BinTimer
 
             // ---------- 自动清理（三条规则，同一列网格） ----------
             _cbSize = MakeCheck(ColText, 73, 118);
-            _numSize = MakeNum(72, 1m, 1024000m, 100m, 0, 1m);
+            _numSize = MakeNum(72, (decimal)Config.MinSizeMB, (decimal)Config.MaxSizeMB, 100m, 0, 1m);
             _segUnit = new PsSeg("MB", "GB");
-            _segUnit.SetBounds(ColUnit, 72, 70, 22);
+            _segUnit.SetBounds(Ui.Px(ColUnit), Ui.Px(72), Ui.Px(70), Ui.Px(22));
             Content.Controls.Add(_segUnit);
 
             _cbCount = MakeCheck(ColText, 101, 118);
-            _numCount = MakeNum(100, 1m, 10000000m, 100m, 0, 1000m);
+            _numCount = MakeNum(100, Config.MinCount, Config.MaxCount, 100m, 0, 1000m);
             _unitCount = MakeUnit(ColUnit, 100, UnitW);
 
             _cbTime = MakeCheck(ColText, 129, 118);
-            _numHours = MakeNum(128, 1m, 8760m, 1m, 0, 168m);
+            _numHours = MakeNum(128, (decimal)Config.MinHours, (decimal)Config.MaxHours, 1m, 0, 168m);
             _unitHours = MakeUnit(ColUnit, 128, UnitW);
 
             // ---------- 选项 ----------
@@ -114,7 +115,7 @@ namespace BinTimer
 
             // 防误删：最近删除的文件先留着（同样走数字列 + 单位列）
             _cbKeep = MakeCheck(ColText, 241, 118);
-            _numKeep = MakeNum(240, 1m, 720m, 1m, 0, 2m);
+            _numKeep = MakeNum(240, (decimal)Config.MinKeepHours, (decimal)Config.MaxKeepHours, 1m, 0, 2m);
             _unitKeep = MakeUnit(ColUnit, 240, UnitW);
 
             _lblInt = new Label();
@@ -123,10 +124,10 @@ namespace BinTimer
             _lblInt.BackColor = Color.Transparent;
             _lblInt.AutoSize = false;
             _lblInt.TextAlign = ContentAlignment.MiddleLeft;
-            _lblInt.SetBounds(29, 264, 100, 20);
+            _lblInt.SetBounds(Ui.Px(29), Ui.Px(264), Ui.Px(100), Ui.Px(20));
             Content.Controls.Add(_lblInt);
 
-            _numInterval = MakeNum(263, 5m, 3600m, 5m, 0, 60m);
+            _numInterval = MakeNum(263, Config.MinIntervalSec, Config.MaxIntervalSec, 5m, 0, 60m);
             _unitSec = MakeUnit(ColUnit, 263, UnitW);
 
             _tip.AutoPopDelay = 12000;
@@ -139,25 +140,25 @@ namespace BinTimer
             _lblToast.AutoSize = false;
             _lblToast.TextAlign = ContentAlignment.MiddleLeft;
             _lblToast.Visible = false;
-            _lblToast.SetBounds(12, 292, 262, 18);
+            _lblToast.SetBounds(Ui.Px(12), Ui.Px(292), Ui.Px(262), Ui.Px(18));
             Content.Controls.Add(_lblToast);
 
             _toastTimer.Interval = 2500;
             _toastTimer.Tick += delegate { _toastTimer.Stop(); _lblToast.Visible = false; };
 
             _btnClean = new PsBtn();
-            _btnClean.SetBounds(12, 318, 84, 26);
+            _btnClean.SetBounds(Ui.Px(12), Ui.Px(318), Ui.Px(84), Ui.Px(26));
             _btnClean.Click += BtnClean_Click;
             Content.Controls.Add(_btnClean);
 
             _btnCancel = new PsBtn();
-            _btnCancel.SetBounds(110, 318, 76, 26);
+            _btnCancel.SetBounds(Ui.Px(110), Ui.Px(318), Ui.Px(76), Ui.Px(26));
             _btnCancel.Click += delegate { Close(); };
             Content.Controls.Add(_btnCancel);
 
             _btnSave = new PsBtn();
             _btnSave.Primary = true;
-            _btnSave.SetBounds(196, 318, 78, 26);
+            _btnSave.SetBounds(Ui.Px(196), Ui.Px(318), Ui.Px(78), Ui.Px(26));
             _btnSave.Click += BtnSave_Click;
             Content.Controls.Add(_btnSave);
 
@@ -173,12 +174,27 @@ namespace BinTimer
             SyncEnabled();
         }
 
+        /// <summary>
+        /// _toastTimer 不是子控件，基类的 Controls 释放不会带走它；
+        /// 它持有 Tick 委托 → 反引用整个窗体。不手动释放的话，每开关一次设置窗口
+        /// 就留下一个 Timer 加一整套控件（含 GDI 对象），属于慢性泄漏。
+        /// </summary>
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _toastTimer.Stop();
+                _toastTimer.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
         // ---------------- 控件工厂 ----------------
 
         private PsCheck MakeCheck(int x, int y, int w)
         {
             PsCheck c = new PsCheck();
-            c.SetBounds(x, y, w, 20);
+            c.SetBounds(Ui.Px(x), Ui.Px(y), Ui.Px(w), Ui.Px(20));
             Content.Controls.Add(c);
             return c;
         }
@@ -191,7 +207,7 @@ namespace BinTimer
             l.BackColor = Color.Transparent;
             l.AutoSize = false;
             l.TextAlign = ContentAlignment.MiddleLeft;
-            l.SetBounds(x, y, w, 22);
+            l.SetBounds(Ui.Px(x), Ui.Px(y), Ui.Px(w), Ui.Px(22));
             Content.Controls.Add(l);
             return l;
         }
@@ -200,7 +216,7 @@ namespace BinTimer
         private PsNum MakeNum(int y, decimal min, decimal max, decimal step, int decimals, decimal value)
         {
             PsNum n = new PsNum();
-            n.SetBounds(ColNum, y, NumW, 22);
+            n.SetBounds(Ui.Px(ColNum), Ui.Px(y), Ui.Px(NumW), Ui.Px(22));
             n.Minimum = min;
             n.Maximum = max;
             n.Step = step;
@@ -213,16 +229,16 @@ namespace BinTimer
         private void ContentPaint(object sender, PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            Ui.SectionHeader(g, Lang.T("secAuto"), 54, Content.Width);
-            Ui.SectionHeader(g, Lang.T("secOpt"), 158, Content.Width);
+            Ui.SectionHeader(g, Lang.T("secAuto"), 54, Ui.U(Content.Width));
+            Ui.SectionHeader(g, Lang.T("secOpt"), 158, Ui.U(Content.Width));
             using (Pen p = new Pen(Ui.Line))
             {
-                g.DrawLine(p, 0, 50, Content.Width, 50);
-                g.DrawLine(p, 0, 290, Content.Width, 290);
+                g.DrawLine(p, 0, Ui.Px(50), Content.Width, Ui.Px(50));
+                g.DrawLine(p, 0, Ui.Px(290), Content.Width, Ui.Px(290));
             }
             using (Pen p = new Pen(Ui.Frame))
             {
-                g.DrawLine(p, 0, 154, Content.Width, 154);
+                g.DrawLine(p, 0, Ui.Px(154), Content.Width, Ui.Px(154));
             }
         }
 
@@ -261,27 +277,45 @@ namespace BinTimer
 
         // ---------------- 状态同步 ----------------
 
+        /// <summary>
+        /// 容量框的上限跟着单位走：MB 到 1024000，GB 只有 1000（= 1 TB）。
+        /// convert=true 用于用户点单位切换：把当前数字一并换算（500000 MB → 488 GB），
+        /// 否则数字不动、含义却变了 1024 倍。convert=false 用于从配置装载。
+        /// </summary>
+        private void ApplySizeRange(bool convert)
+        {
+            bool gb = _segUnit.SelectedIndex == 1;
+            decimal v = _numSize.Value;                 // 先按旧范围取值，改完上限就取不到了
+            if (convert) v = gb ? Math.Round(v / 1024m, 0) : v * 1024m;
+
+            _numSize.Step = gb ? 1m : 100m;
+            _numSize.Minimum = 1m;
+            _numSize.Maximum = gb ? (decimal)(Config.MaxSizeMB / 1024d) : (decimal)Config.MaxSizeMB;
+            _numSize.Value = v;                        // setter 会按新范围夹紧
+        }
+
         private void LoadFromConfig()
         {
             _cbSize.Checked = _cfg.RuleSize;
             if (_cfg.SizeMB >= 1024)
             {
                 _segUnit.SelectedIndex = 1;
-                _numSize.Step = 1m;
-                _numSize.Value = Clamp((decimal)(_cfg.SizeMB / 1024d), 1m, 1024000m);
+                ApplySizeRange(false);
+                _numSize.Value = Clamp((decimal)(_cfg.SizeMB / 1024d), 1m, _numSize.Maximum);
             }
             else
             {
                 _segUnit.SelectedIndex = 0;
-                _numSize.Step = 100m;
-                _numSize.Value = Clamp((decimal)_cfg.SizeMB, 1m, 1024000m);
+                ApplySizeRange(false);
+                _numSize.Value = Clamp((decimal)_cfg.SizeMB, 1m, _numSize.Maximum);
             }
 
-            _segUnit.SelectedIndexChanged += delegate
+            // 单位切换只在第一次挂，重复打开面板不要再叠一层
+            if (!_unitHooked)
             {
-                _numSize.Step = _segUnit.SelectedIndex == 1 ? 1m : 100m;
-                if (_segUnit.SelectedIndex == 1 && _numSize.Value < 1m) _numSize.Value = 1m;
-            };
+                _segUnit.SelectedIndexChanged += delegate { ApplySizeRange(true); };
+                _unitHooked = true;
+            }
 
             _cbCount.Checked = _cfg.RuleCount;
             _numCount.Value = Clamp(_cfg.Count, 1m, 10000000m);
@@ -349,7 +383,7 @@ namespace BinTimer
             }
 
             _cfg.RuleSize = _cbSize.Checked;
-            _cfg.SizeMB = _segUnit.SelectedIndex == 1 ? (double)_numSize.Value * 1024d : (double)_numSize.Value;
+            _cfg.SizeMB = Config.SizeToMB(_numSize.Value, _segUnit.SelectedIndex == 1);
             _cfg.RuleCount = _cbCount.Checked;
             _cfg.Count = (long)_numCount.Value;
             _cfg.RuleTime = _cbTime.Checked;
@@ -370,11 +404,12 @@ namespace BinTimer
                 }
             }
 
-            _cfg.Save();
+            bool persisted = _cfg.Save();
             Saved = true;
             if (Modal) DialogResult = DialogResult.OK;
-            // 保存后不关窗、不最小化，只在底部出一条轻提示
-            ShowToast(Lang.T("msgSaved"), false);
+            // 保存后不关窗、不最小化，只在底部出一条轻提示。
+            // 没写进磁盘就必须说清楚——否则用户以为存下了，重启后设置全回退。
+            ShowToast(Lang.T(persisted ? "msgSaved" : "msgSaveDiskFail"), !persisted);
         }
 
         private void BtnClean_Click(object sender, EventArgs e)

@@ -139,6 +139,8 @@ namespace BinTimer
             Stopwatch sw = Stopwatch.StartNew();
             DateTime cutoff = keepHours > 0 ? DateTime.UtcNow.AddHours(-keepHours) : DateTime.MinValue;
 
+            int sidTotal = 0;
+            int sidBlocked = 0;
             foreach (string binRoot in EnumerateBinRoots())
             {
                 string[] sidDirs;
@@ -147,6 +149,7 @@ namespace BinTimer
 
                 foreach (string sidDir in sidDirs)
                 {
+                    sidTotal++;
                     r.Attempted = true;
                     r.DirDeleted = 0;
                     r.DirDenied = 0;
@@ -154,10 +157,13 @@ namespace BinTimer
 
                     ClearSidDir(sidDir, cutoff, r, plan);
 
-                    if (r.DirBlocked) { r.Aborted = true; break; }
+                    // 单个 SID 目录连续 8 次被拒（典型：管理员运行时撞上别的账户的回收站）时，
+                    // 以前是 break 掉整次清理并报"被安全软件拦截"，用户自己的条目反而一条没清。
+                    // 现在只跳过这一个目录，继续清其余目录；只有全部目录都删不动，才算整体被拦。
+                    if (r.DirBlocked) { sidBlocked++; r.DirBlocked = false; }
                 }
-                if (r.Aborted) break;
             }
+            r.Aborted = sidTotal > 0 && sidBlocked == sidTotal;
 
             sw.Stop();
             r.ElapsedMs = (int)sw.ElapsedMilliseconds;
@@ -232,27 +238,14 @@ namespace BinTimer
                 {
                     len = fs.Read(buf, 0, buf.Length);
                 }
-                if (len < 24) return null;
 
-                long ver = BitConverter.ToInt64(buf, 0);
-                long ft = BitConverter.ToInt64(buf, 16);
-                if (ft <= 0) return null;
+                InfoHeader h = InfoHeaderParser.Parse(buf, len);
+                if (h == null) return null;
 
                 ItemInfo info = new ItemInfo();
-                info.Size = BitConverter.ToInt64(buf, 8);
-                info.DeletedUtc = DateTime.FromFileTimeUtc(ft);
-
-                int start = ver >= 2 ? 28 : 24;
-                if (ver < 2 && len >= 28)
-                {
-                    int plen = BitConverter.ToInt32(buf, 24);
-                    if (plen > 0 && plen <= 1000) start = 28;   // 长路径形态
-                }
-                int chars = Math.Min((len - start) / 2, 1000);
-                if (chars > 0)
-                {
-                    info.OriginalPath = Encoding.Unicode.GetString(buf, start, chars * 2).TrimEnd('\0');
-                }
+                info.Size = h.Size;
+                info.DeletedUtc = h.DeletedUtc;
+                info.OriginalPath = h.OriginalPath;
                 return info;
             }
             catch

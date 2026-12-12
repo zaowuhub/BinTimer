@@ -4,10 +4,20 @@
     "size":  285184,
     "sha256":  "1054571690a0633601b3312f001225f0216712f4ebb9aac34cd24092df4ccc84",
     "notes":  "新增 8 种界面语言（日语、韩语、葡萄牙语、西班牙语、法语、意大利语、俄语），标题栏语言菜单一键切换。Added 8 UI languages: Japanese, Korean, Portuguese, Spanish, French, Italian, Russian; switch from the title-bar language menu.",
+    "notes_i18n":  {
+                       "zh":  "新增 8 种界面语言（日语、韩语、葡萄牙语、西班牙语、法语、意大利语、俄语），标题栏语言菜单一键切换。",
+                       "en":  "Added 8 UI languages: Japanese, Korean, Portuguese, Spanish, French, Italian, Russian; switch from the title-bar language menu.",
+                       "ja":  "UI を 8 言語に拡張（日本語・韓国語・ポルトガル語・スペイン語・フランス語・イタリア語・ロシア語）。タイトルバーの言語メニューで切り替えられます。",
+                       "ko":  "인터페이스 8개 언어 추가(일본어·한국어·포르투갈어·스페인어·프랑스어·이탈리아어·러시아어). 제목 표시줄 언어 메뉴에서 전환합니다.",
+                       "pt":  "Adicionados 8 idiomas de interface (japonês, coreano, português, espanhol, francês, italiano, russo); alterne no menu de idioma da barra de título.",
+                       "es":  "Añadidos 8 idiomas de interfaz (japonés, coreano, portugués, español, francés, italiano, ruso); cambia desde el menú de idioma de la barra de título.",
+                       "fr":  "8 langues d\u0027interface ajoutées (japonais, coréen, portugais, espagnol, français, italien, russe) ; basculez via le menu de langue de la barre de titre.",
+                       "it":  "Aggiunte 8 lingue dell\u0027interfaccia (giapponese, coreano, portoghese, spagnolo, francese, italiano, russo); cambia dal menu lingua della barra del titolo.",
+                       "ru":  "Добавлены 8 языков интерфейса (японский, корейский, португальский, испанский, французский, итальянский, русский); переключение в меню языка в заголовке."
+                   },
     "urls":  [
                  "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
                  "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-                 "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin",
-                 "https://zaowuhub.com/bintimer/BinTimer.exe"
+                 "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
              ]
 }

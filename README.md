@@ -77,6 +77,7 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 | 托盘单击即开 | 点一下托盘图标就弹出设置面板，再点一下变回前台；面板上有最小化按钮，收起来后输入不丢 |
 | 九种界面语言 | 标题栏语言菜单一键切换中 / 英 / 日 / 韩 / 葡 / 西 / 法 / 意 / 俄，选择会记住；清理记录也按当前语言显示 |
 | 单实例 | 重复启动直接退出，不会出现两个托盘图标 |
+| 一键交诊断 | 托盘「导出诊断包…」把版本、配置、日志打成桌面的 zip，反馈问题时附上就行（也可 `BinTimer.exe --diag`） |
 
 ## 三步开始
 
@@ -88,7 +89,7 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 
 系统要求：Windows 10 / 11（Win8.1 亦可；Win7 需先安装 .NET Framework 4.x）。**不需要 .NET SDK、不需要安装程序、不写注册表。**
 
-> 官网镜像（zaowuhub.com）与 jsDelivr 缓存可能比 GitHub Release 滞后一段时间，版本以 [Releases](../../releases/latest) 页面为准。
+> jsDelivr 镜像有几分钟到几小时的缓存延迟，版本以 [Releases](../../releases/latest) 页面为准。
 
 ## 从源码编译
 
@@ -110,6 +111,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 | `--sysclean-worker [小时]` | SYSTEM 侧实际执行删除（由计划任务调用，不建议手动运行） |
 | `--update-check` | 只查新版本、不弹任何窗口，结果写到 `%APPDATA%\BinTimer\update-check.txt` |
 | `--update-apply` | 静默更新：查到新版就下载 → 校验 → 替换 → 重启，适合放进计划任务批量升级 |
+| `--diag` | 导出诊断包到桌面（路径写入 debug.log 与 diagnostics-path.txt），不弹窗口 |
 
 ## 配置说明
 
@@ -122,7 +124,7 @@ Interval=60        ; 巡检间隔（秒）
 Notify=1           ; 清理后气泡提示
 SystemMode=0       ; 1 = 以管理员身份清理（每次弹一次授权）
 Auto_Update=1      ; 1 = 启动后每天静默检查一次新版本（0 = 完全不联网）
-Language=zh        ; 界面语言：zh / en / ja / ko / pt / es / fr / it / ru（也可用标题栏语言菜单切换）
+Language=zh        ; 界面语言：zh / en / ja / ko / pt / es / fr / it / ru（首次运行按系统语言自动选，之后记住你的选择）
 
 [Rules]
 Rule_Size=1        ; 容量规则开关
@@ -148,11 +150,10 @@ Last_Update_Check=... ; 上次检查更新的时间（程序自动写入）
 <details>
 <summary>展开：检查 → 下载 → 校验 → 自替换的完整流程</summary>
 
-1. **查清单**：按顺序请求四个地址，第一个通的就是本次清单来源
-   - `https://zaowuhub.com/bintimer/version.json`（官网，国内最快）
+1. **查清单**：按顺序请求三个地址，第一个通的就是本次清单来源
+   - `https://raw.githubusercontent.com/zaowuhub/BinTimer/main/version.json`（GitHub 源站，最权威）
    - `https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json`（jsDelivr）
    - `https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json`（jsDelivr 备用节点）
-   - `https://raw.githubusercontent.com/zaowuhub/BinTimer/main/version.json`（GitHub 源站）
 2. **比版本**：清单里的 `version` 比 `AssemblyVersion` 大才算有新版本，否则一次网络请求就结束
 3. **下载**：清单 `urls` 里同样是一个个试，任何一个成功即停止
 4. **校验**：算下载文件的 SHA256，和清单里的 `sha256` 比对，不一致直接丢弃（防劫持、防下了一半）
@@ -167,13 +168,26 @@ Last_Update_Check=... ; 上次检查更新的时间（程序自动写入）
   "date": "2026-12-11",
   "size": 285184,
   "sha256": "10545716…",
-  "notes": "本次更新说明，会显示在弹窗里",
+  "notes": "本次更新说明（老客户端只读这一条），会显示在弹窗里",
+  "notes_i18n": {
+    "zh": "新增 8 种界面语言，托盘菜单可一键切换",
+    "en": "Added 8 UI languages, switchable from the tray menu",
+    "ja": "8 言語の UI を追加、トレイメニューから切り替え可能",
+    "ko": "UI 언어 8 종 추가, 트레이 메뉴에서 전환 가능",
+    "pt": "8 novos idiomas de interface, com troca pelo menu da bandeja",
+    "es": "8 idiomas nuevos de interfaz, con cambio desde el menú de bandeja",
+    "fr": "8 nouvelles langues d'interface, changeables depuis le menu",
+    "it": "8 nuove lingue dell'interfaccia, selezionabili dal menu",
+    "ru": "8 новых языков интерфейса, переключение из меню в трее"
+  },
   "urls": [
     "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
     "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
   ]
 }
 ```
+
+`notes_i18n` 按程序当前界面语言取说明，找不到就用 `en`，再退到 `zh`，最后才用单条 `notes`——所以你只填 `notes` 的老清单照样能用；九个键都是可选的，但建议至少写 `zh` 和 `en`（`verify.ps1` 会卡这一条）。
 
 > 镜像里放的是 `BinTimer.bin`：jsDelivr 拒收 `.exe`，同一个二进制只换个后缀，下载后按 SHA256 校验，内容一样。
 
@@ -221,6 +235,10 @@ BinTimer/
 │  ├─ Lang.cs              # 九种界面语言文案表
 │  ├─ AssemblyInfo.cs      # 版本号 / 程序集信息
 │  ├─ app.manifest         # DPI 感知 / 请求管理员权限
+│  ├─ Policy.cs            # 触发判定纯函数（可单测）
+│  ├─ Log.cs               # debug.log：BOM / 写锁 / 256KB 滚动
+│  ├─ Json.cs / Manifest.cs / InfoHeader.cs   # 清单与 $I 头解析（可单测的纯函数）
+│  ├─ Diagnostics.cs       # 诊断包导出（zip，桌面失败回落 %TEMP%）
 │  └─ app.config           # 运行时配置（工作站 GC、非并发 GC）
 ├─ tools/LogoGen.cs        # 图标生成器（多尺寸 ICO + 对比图）
 ├─ assets/                 # 仓库内引用的静态资源
@@ -233,6 +251,11 @@ BinTimer/
 ├─ version.json            # 更新清单（release.ps1 自动生成，勿手改）
 ├─ build/                  # 构建中间件（图标、ICO）—— 不入库
 ├─ dist/                   # BinTimer.exe/.bin 入库做更新镜像，zip 与便携目录只在 Releases
+├─ tests/BinTimer.Tests/   # 纯逻辑单测（dotnet test：解析 / 配置 / 历史 / 语言）
+├─ release-notes/<版本>/   # 每版九语更新说明（release.ps1 写进 notes_i18n）
+├─ verify.ps1              # 发版一致性自检（清单 · 镜像 · 语言键 · README 链接）
+├─ CONTRIBUTING.md         # 贡献与发版说明
+├─ .github/workflows/      # CI：push 构建/测试/自检，打 tag 自动发 Release
 └─ LICENSE
 ```
 
@@ -255,13 +278,23 @@ BinTimer/
 常见三类：权限被拒、文件仍被占用、被安全软件拦截。程序会写明是哪种，并给出对策（见上文管理员权限通道）。一直没进展会自动暂停，不会空转刷日志。
 
 **移动了 exe 位置要重新配置吗？**
-配置存在 `%APPDATA%\BinTimer`，跟着用户走，移动 exe 不受影响；但「开机自动启动」的路径会失效，需要重新勾选一次。
+配置存在 `%APPDATA%\BinTimer`，跟着用户走，移动 exe 不受影响。「开机自动启动」也不会丢：下次启动时发现注册表里记的还是旧路径，会自动改成当前 exe（`debug.log` 里留一行 `autostart path repaired`）。
+
+**运行提示「未知发布者」/ 被 SmartScreen 拦住，是不安全吗？**
+不是。这是单个开源项目，没有买代码签名证书（一年几千块，个人项目没必要摊到使用者身上），Windows 对任何未签名 exe 都会这么提示。想稳妥一点可以自己校验：到 [Releases](../../releases/latest) 页面或仓库根的 [`version.json`](version.json) 取 `sha256`，然后
+
+```powershell
+(Get-FileHash .\BinTimer.exe -Algorithm SHA256).Hash.ToLower()
+```
+
+两者一致就说明文件在传输中没被改动过。点「更多信息 → 仍要运行」即可正常使用。
 
 ## 已知限制
 
 - 只处理本机可访问驱动器上的 `$Recycle.Bin`；被独占占用的文件会跳过，重启后一般可清
 - 需要更高权限才能删除的条目会被跳过而不是提权（除非开启管理员模式）
 - 保护期依赖回收站自身的 `$I` 元数据；缺少 `$I` 配对的「半删」残留读不到删除时间，按可清理处理
+- 界面是固定像素自绘，未做 Per-Monitor 缩放：在 125%/150% 显示缩放下排版不会错位，但整体尺寸仍按 100% 绘制，看起来偏小
 
 ## 更新日志
 

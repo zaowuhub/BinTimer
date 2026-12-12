@@ -32,31 +32,77 @@ namespace BinTimer
         public static readonly Color LinkColor = Color.FromArgb(78, 161, 255);
         public static readonly Color RowAlt = Color.FromArgb(43, 43, 43);
 
-        public static readonly Font F;
-        public static readonly Font FBold;
-        public static readonly Font FSmall;
-        public static readonly Font FTitle;
+        // DPI：进程声明为 System DPI Aware（见 src/app.manifest），整个进程只有一个 DPI。
+        // 启动时按系统 DPI 算一次 S，之后所有布局与绘制都乘它。
+        // 96 DPI 下 S == 1，Px() 原样返回，界面与旧版逐像素一致。
+        private static float _s = 1f;
+        public static float S { get { return _s; } }
+
+        /// <summary>按主屏 DPI 初始化缩放（在创建任何窗口之前调用一次）。</summary>
+        public static void UseScreenDpi()
+        {
+            try
+            {
+                using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+                {
+                    UseDpi((int)Math.Round(g.DpiX));
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static void UseDpi(int dpi)
+        {
+            float s = (dpi <= 0 ? 96f : dpi) / 96f;
+            if (s < 1f) s = 1f;                  // 低于 100% 不缩小：只会让字更难认
+            if (Math.Abs(s - _s) < 0.005f) return;
+
+            _s = s;
+            F = Make(11f * _s, FontStyle.Regular);
+            FBold = Make(11f * _s, FontStyle.Bold);
+            FSmall = Make(10f * _s, FontStyle.Regular);
+            FTitle = Make(11f * _s, FontStyle.Regular);
+        }
+
+        /// <summary>逻辑像素 → 设备像素。</summary>
+        public static int Px(int v) { return (int)Math.Round(v * _s); }
+        public static int Px(double v) { return (int)Math.Round(v * _s); }
+
+        /// <summary>设备像素 → 逻辑像素（鼠标命中测试用）。</summary>
+        public static int U(int v) { return _s <= 1f ? v : (int)Math.Round(v / _s); }
+
+        public static Font F;
+        public static Font FBold;
+        public static Font FSmall;
+        public static Font FTitle;
 
         static Ui()
         {
-            F = Make(8.25f, FontStyle.Regular);
-            FBold = Make(8.25f, FontStyle.Bold);
-            FSmall = Make(7.5f, FontStyle.Regular);
-            FTitle = Make(8.25f, FontStyle.Regular);
+            // 字号用「像素」而不是「磅」：界面是固定像素自绘，11px ≈ 8.25pt @96DPI。
+            // 用磅的话，系统缩放 150% 时字会自己放大 1.5 倍、控件盒子却还是原像素，文字会挤出去；
+            // 用像素则任何 DPI 下字与框的比例都不变（代价是高缩放下界面偏小，属已知限制）。
+            F = Make(11f, FontStyle.Regular);
+            FBold = Make(11f, FontStyle.Bold);
+            FSmall = Make(10f, FontStyle.Regular);
+            FTitle = Make(11f, FontStyle.Regular);
         }
 
         private static Font Make(float size, FontStyle style)
         {
-            try { return new Font("Microsoft YaHei UI", size, style); }
+            try { return new Font("Microsoft YaHei UI", size, style, GraphicsUnit.Pixel); }
             catch { }
-            try { return new Font("Microsoft YaHei", size, style); }
+            try { return new Font("Microsoft YaHei", size, style, GraphicsUnit.Pixel); }
             catch { }
-            return new Font(FontFamily.GenericSansSerif, size, style);
+            return new Font(FontFamily.GenericSansSerif, size, style, GraphicsUnit.Pixel);
         }
 
         public static void Draw(Graphics g, string s, Font f, Color c, Rectangle r, TextFormatFlags extra)
         {
-            TextRenderer.DrawText(g, s, f, r, c,
+            // TextRenderer 走 GDI，不吃 Graphics 的 WorldTransform，所以矩形在这里自己乘 S
+            Rectangle rr = (_s == 1f) ? r : new Rectangle(Px(r.X), Px(r.Y), Px(r.Width), Px(r.Height));
+            TextRenderer.DrawText(g, s, f, rr, c,
                 TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | extra);
         }
 
@@ -82,11 +128,11 @@ namespace BinTimer
             const int x = 12;
             Draw(g, caption, FSmall, TextDim, new Rectangle(x, y, 200, 16),
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
-            int tw = TextRenderer.MeasureText(g, caption, FSmall, new Size(1000, 16),
+            int tw = TextRenderer.MeasureText(g, caption, FSmall, new Size(Px(1000), Px(16)),
                 TextFormatFlags.NoPadding).Width;
             using (Pen p = new Pen(Line))
             {
-                g.DrawLine(p, x + tw + 9, y + 8, width - 12, y + 8);
+                g.DrawLine(p, Px(x) + tw + Px(9), Px(y) + Px(8), Px(width) - Px(12), Px(y) + Px(8));
             }
         }
     }
@@ -105,9 +151,9 @@ namespace BinTimer
             Text = title;
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = clientSize;
+            ClientSize = new Size(Ui.Px(clientSize.Width), Ui.Px(clientSize.Height));
             BackColor = Ui.Frame;
-            Padding = new Padding(1);
+            Padding = new Padding(Ui.Px(1));
             Font = Ui.F;
             DoubleBuffered = true;
             KeyPreview = true;
@@ -120,7 +166,7 @@ namespace BinTimer
             Controls.Add(Content);
 
             Bar = new PsTitleBar(title);
-            Bar.SetBounds(0, 0, clientSize.Width - 2, PsTitleBar.BarHeight);
+            Bar.SetBounds(0, 0, ClientSize.Width - Ui.Px(2), Ui.Px(PsTitleBar.BarHeight));
             Bar.CloseClicked += delegate { OnCloseClicked(); };
             Bar.MinimizeClicked += delegate { OnMinimizeClicked(); };
             Bar.LanguageClicked += delegate { OnLanguageClicked(); };
@@ -277,9 +323,10 @@ namespace BinTimer
         {
             if (_close == null) return;
             int w = Width;
-            _close.SetBounds(w - BtnW, 0, BtnW, BarHeight);
-            _min.SetBounds(w - BtnW * 2, 0, BtnW, BarHeight);
-            _lang.SetBounds(w - BtnW * 2 - LangW, 0, LangW, BarHeight);
+            int bw = Ui.Px(BtnW), lw = Ui.Px(LangW), bh = Height;
+            _close.SetBounds(w - bw, 0, bw, bh);
+            _min.SetBounds(w - bw * 2, 0, bw, bh);
+            _lang.SetBounds(w - bw * 2 - lw, 0, lw, bh);
         }
 
         protected override void OnResize(EventArgs e)
@@ -307,8 +354,8 @@ namespace BinTimer
             {
                 g.DrawLine(p, 0, Height - 1, Width, Height - 1);
             }
-            int textRight = Width - BtnW * 2 - LangW - 8;
-            Ui.Left(g, _title, Ui.FTitle, Ui.Text, 9, 0, textRight - 9, Height);
+            int textRight = Ui.U(Width) - BtnW * 2 - LangW - 8;
+            Ui.Left(g, _title, Ui.FTitle, Ui.Text, 9, 0, textRight - 9, Ui.U(Height));
         }
     }
 
@@ -337,9 +384,10 @@ namespace BinTimer
                     g.FillRectangle(b, ClientRectangle);
             }
             int cy = Height / 2;
-            using (Pen p = new Pen(_hover ? Color.White : Color.FromArgb(190, 190, 190), 1.3f))
+            int half = Ui.Px(4), dy = Ui.Px(1);
+            using (Pen p = new Pen(_hover ? Color.White : Color.FromArgb(190, 190, 190), 1.3f * Ui.S))
             {
-                g.DrawLine(p, Width / 2 - 4, cy + 1, Width / 2 + 4, cy + 1);
+                g.DrawLine(p, Width / 2 - half, cy + dy, Width / 2 + half, cy + dy);
             }
         }
     }
@@ -370,7 +418,7 @@ namespace BinTimer
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(62, 62, 62)))
                     g.FillRectangle(b, ClientRectangle);
             }
-            Ui.Center(g, Text, Ui.FSmall, _hover ? Ui.TextStrong : Ui.TextDim, 0, 0, Width, Height);
+            Ui.Center(g, Text, Ui.FSmall, _hover ? Ui.TextStrong : Ui.TextDim, 0, 0, Ui.U(Width), Ui.U(Height));
         }
     }
 
@@ -410,8 +458,8 @@ namespace BinTimer
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(196, 43, 28)))
                     g.FillRectangle(b, ClientRectangle);
             }
-            int cx = Width / 2, cy = Height / 2 - (Height % 2 == 0 ? 1 : 0), r = 4;
-            using (Pen p = new Pen(_hover ? Color.White : Color.FromArgb(190, 190, 190), 1.3f))
+            int cx = Width / 2, cy = Height / 2 - (Height % 2 == 0 ? 1 : 0), r = Ui.Px(4);
+            using (Pen p = new Pen(_hover ? Color.White : Color.FromArgb(190, 190, 190), 1.3f * Ui.S))
             {
                 g.DrawLine(p, cx - r, cy - r, cx + r, cy + r);
                 g.DrawLine(p, cx - r, cy + r, cx + r, cy - r);
@@ -434,8 +482,8 @@ namespace BinTimer
                      ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor |
                      ControlStyles.Selectable | ControlStyles.StandardClick, true);
             BackColor = Color.Transparent;
-            Height = 20;
-            Width = 120;
+            Height = Ui.Px(20);
+            Width = Ui.Px(120);
             Cursor = Cursors.Hand;
             TabStop = true;
         }
@@ -479,7 +527,7 @@ namespace BinTimer
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            int box = 13;
+            int box = Ui.Px(13);
             int top = (Height - box) / 2;
             Rectangle r = new Rectangle(0, top, box, box);
 
@@ -490,14 +538,14 @@ namespace BinTimer
 
             if (_checked)
             {
-                using (Pen p = new Pen(Color.White, 1.6f))
+                using (Pen p = new Pen(Color.White, 1.6f * Ui.S))
                 {
                     p.StartCap = LineCap.Round;
                     p.EndCap = LineCap.Round;
                     g.DrawLines(p, new Point[] {
-                        new Point(r.X + 3, r.Y + 6),
-                        new Point(r.X + 5, r.Y + 9),
-                        new Point(r.X + 10, r.Y + 3)
+                        new Point(r.X + Ui.Px(3), r.Y + Ui.Px(6)),
+                        new Point(r.X + Ui.Px(5), r.Y + Ui.Px(9)),
+                        new Point(r.X + Ui.Px(10), r.Y + Ui.Px(3))
                     });
                 }
             }
@@ -508,7 +556,8 @@ namespace BinTimer
             }
 
             Color tc = Enabled ? Ui.Text : Ui.TextOff;
-            Ui.Left(g, Text, Ui.F, tc, box + 7, 0, Width - box - 7, Height);
+            int boxL = Ui.U(box);
+            Ui.Left(g, Text, Ui.F, tc, boxL + 7, 0, Ui.U(Width) - boxL - 7, Ui.U(Height));
         }
     }
 
@@ -610,7 +659,7 @@ namespace BinTimer
             if (ValueChanged != null) ValueChanged(this, EventArgs.Empty);
         }
 
-        private const int StepperW = 13;
+        private static int StepperW { get { return Ui.Px(13); } }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
@@ -650,9 +699,9 @@ namespace BinTimer
         {
             base.OnResize(e);
             if (_tb == null) return;
-            int w = Width - 8 - StepperW;
-            if (w < 16) w = 16;
-            _tb.SetBounds(5, Math.Max(1, (Height - _tb.PreferredHeight) / 2 + 1), w, _tb.PreferredHeight);
+            int w = Width - Ui.Px(8) - StepperW;
+            if (w < Ui.Px(16)) w = Ui.Px(16);
+            _tb.SetBounds(Ui.Px(5), Math.Max(1, (Height - _tb.PreferredHeight) / 2 + 1), w, _tb.PreferredHeight);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -669,8 +718,8 @@ namespace BinTimer
             int sx = Width - StepperW;
             using (Pen sep = new Pen(Color.FromArgb(58, 58, 58)))
             {
-                g.DrawLine(sep, sx, 1, sx, Height - 2);
-                g.DrawLine(sep, sx + 1, Height / 2, Width - 2, Height / 2);
+                g.DrawLine(sep, sx, Ui.Px(1), sx, Height - Ui.Px(2));
+                g.DrawLine(sep, sx + Ui.Px(1), Height / 2, Width - Ui.Px(2), Height / 2);
             }
             DrawChevron(g, sx + StepperW / 2, Height / 4, true, _hotUp ? Ui.TextStrong : Color.FromArgb(150, 150, 150));
             DrawChevron(g, sx + StepperW / 2, Height * 3 / 4, false, _hotDown ? Ui.TextStrong : Color.FromArgb(150, 150, 150));
@@ -678,19 +727,19 @@ namespace BinTimer
 
         private static void DrawChevron(Graphics g, int cx, int cy, bool up, Color c)
         {
-            using (Pen p = new Pen(c, 1.3f))
+            using (Pen p = new Pen(c, 1.3f * Ui.S))
             {
                 p.StartCap = LineCap.Round;
                 p.EndCap = LineCap.Round;
                 if (up)
                 {
-                    g.DrawLine(p, cx - 3, cy + 2, cx, cy - 1);
-                    g.DrawLine(p, cx, cy - 1, cx + 3, cy + 2);
+                    g.DrawLine(p, cx - Ui.Px(3), cy + Ui.Px(2), cx, cy - Ui.Px(1));
+                    g.DrawLine(p, cx, cy - Ui.Px(1), cx + Ui.Px(3), cy + Ui.Px(2));
                 }
                 else
                 {
-                    g.DrawLine(p, cx - 3, cy - 2, cx, cy + 1);
-                    g.DrawLine(p, cx, cy + 1, cx + 3, cy - 2);
+                    g.DrawLine(p, cx - Ui.Px(3), cy - Ui.Px(2), cx, cy + Ui.Px(1));
+                    g.DrawLine(p, cx, cy + Ui.Px(1), cx + Ui.Px(3), cy - Ui.Px(2));
                 }
             }
         }
@@ -711,8 +760,8 @@ namespace BinTimer
                      ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor |
                      ControlStyles.Selectable, true);
             BackColor = Color.Transparent;
-            Height = 22;
-            Width = 84;
+            Height = Ui.Px(22);
+            Width = Ui.Px(84);
             Cursor = Cursors.Hand;
             TabStop = true;
         }
@@ -771,7 +820,7 @@ namespace BinTimer
                 using (Pen p = new Pen(Enabled ? Ui.BtnBorder : Color.FromArgb(52, 52, 52)))
                     g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
                 Ui.Center(g, _items[i], Ui.F, Enabled ? (sel ? Color.White : Ui.Text) : Ui.TextOff,
-                    r.X, r.Y, r.Width, r.Height);
+                    Ui.U(r.X), Ui.U(r.Y), Ui.U(r.Width), Ui.U(r.Height));
             }
         }
     }
@@ -788,7 +837,7 @@ namespace BinTimer
                      ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor |
                      ControlStyles.Selectable, true);
             BackColor = Color.Transparent;
-            Size = new Size(80, 26);
+            Size = new Size(Ui.Px(80), Ui.Px(26));
             Font = Ui.F;
             Cursor = Cursors.Hand;
             TabStop = true;
@@ -834,7 +883,7 @@ namespace BinTimer
 
             using (SolidBrush b = new SolidBrush(bg)) g.FillRectangle(b, 0, 0, Width, Height);
             using (Pen p = new Pen(bd)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
-            Ui.Center(g, Text, Font, fg, 0, 0, Width, Height);
+            Ui.Center(g, Text, Font, fg, 0, 0, Ui.U(Width), Ui.U(Height));
         }
     }
 
@@ -848,8 +897,8 @@ namespace BinTimer
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
-            Height = 18;
-            Width = 80;
+            Height = Ui.Px(18);
+            Width = Ui.Px(80);
             Font = Ui.FSmall;
             Cursor = Cursors.Hand;
         }
@@ -861,12 +910,12 @@ namespace BinTimer
         {
             Graphics g = e.Graphics;
             Color c = _hover ? Color.FromArgb(120, 185, 255) : Ui.LinkColor;
-            Ui.Right(g, Text, Font, c, 0, 0, Width, Height);
+            Ui.Right(g, Text, Font, c, 0, 0, Ui.U(Width), Ui.U(Height));
             if (_hover)
             {
-                int w = TextRenderer.MeasureText(g, Text, Font, new Size(2000, Height), TextFormatFlags.NoPadding).Width;
+                int w = TextRenderer.MeasureText(g, Text, Font, new Size(Ui.Px(2000), Height), TextFormatFlags.NoPadding).Width;
                 using (Pen p = new Pen(c))
-                    g.DrawLine(p, Width - w, Height - 4, Width - 1, Height - 4);
+                    g.DrawLine(p, Width - w, Height - Ui.Px(4), Width - 1, Height - Ui.Px(4));
             }
         }
     }

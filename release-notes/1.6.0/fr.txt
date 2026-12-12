@@ -1,0 +1,1 @@
+8 langues d'interface ajoutées (japonais, coréen, portugais, espagnol, français, italien, russe) ; basculez via le menu de langue de la barre de titre.

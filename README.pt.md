@@ -100,6 +100,7 @@ O script primeiro chama `make-icons.ps1` para gerar os ícones (lógica em `tool
 | `--sysclean-worker [horas]` | Exclusão efetiva no lado SYSTEM (chamado pela tarefa, não para uso manual) |
 | `--update-check` | Só verifica versão, sem janelas; resultado em `%APPDATA%\BinTimer\update-check.txt` |
 | `--update-apply` | Atualização silenciosa: baixar → verificar → trocar → reiniciar |
+| `--diag` | Exporta um pacote de diagnóstico para a área de trabalho; o caminho vai para debug.log e diagnostics-path.txt (sem janelas) |
 
 ## Configuração
 
@@ -112,7 +113,7 @@ Interval=60        ; intervalo de checagem (segundos)
 Notify=1           ; balão após a limpeza
 SystemMode=0       ; 1 = limpar como administrador (um pedido de elevação por vez)
 Auto_Update=1      ; 1 = checar atualização silenciosa uma vez ao dia; 0 = sem rede
-Language=zh        ; idioma da UI: zh / en / ja / ko / pt / es / fr / it / ru (trocável no menu da barra de título)
+Language=zh        ; Idioma da interface: zh / en / ja / ko / pt / es / fr / it / ru (a primeira execução segue o idioma do sistema; depois a escolha fica guardada)
 
 [Rules]
 Rule_Size=1        ; regra de tamanho on/off
@@ -138,12 +139,40 @@ Sem servidor e sem instalador: um `version.json` no repositório e um pequeno `.
 <details>
 <summary>Expandir: checar → baixar → verificar → auto-substituição</summary>
 
-1. **Buscar manifesto**: quatro URLs são tentadas em ordem; a primeira que responder é a fonte
+1. **Buscar manifesto**: três URLs são tentadas em ordem; a primeira que responder é a fonte (GitHub → jsDelivr → jsDelivr reserva)
 2. **Comparar versão**: só há novidade se o `version` do manifesto for maior que o `AssemblyVersion`
 3. **Download**: os `urls` são testados um a um; para no primeiro sucesso
 4. **Verificação**: SHA256 do arquivo baixado é comparado com o `sha256`; divergência descarta (anti-sequestro, corte pela metade)
 5. **Auto-substituição**: o exe novo vai para `%TEMP%`; um `.cmd` aguarda 4 s → `move /y` sobrescreve (até 10 tentativas) → reinicia → auto-exclui
 6. **Falha silenciosa**: rede fora, 404, falha de verificação: só um registro em log, sem alterar arquivos
+
+```json
+{
+  "version": "1.6.0",
+  "date": "2026-12-11",
+  "size": 285184,
+  "sha256": "10545716…",
+  "notes": "what's new, shown in the update dialog (older clients read only this one)",
+  "notes_i18n": {
+    "zh": "新增 8 种界面语言，标题栏可一键切换",
+    "en": "Added 8 UI languages, switchable from the title bar",
+    "ja": "UI を 8 言語に拡張、タイトルバーから切り替え可能",
+    "ko": "UI 언어 8개 추가, 제목 표시줄에서 전환 가능",
+    "pt": "Adicionados 8 idiomas de interface, com troca na barra de título",
+    "es": "Añadidos 8 idiomas de interfaz, con cambio desde la barra de título",
+    "fr": "8 langues d'interface ajoutées, à basculer depuis la barre de titre",
+    "it": "Aggiunte 8 lingue dell'interfaccia, selezionabili dalla barra del titolo",
+    "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
+  },
+  "urls": [
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+  ]
+}
+```
+
+`notes_i18n` é escolhido pelo idioma da interface, com retorno a `en`, depois `zh`, depois o campo único `notes`. As nove chaves são opcionais, mas mantenha ao menos `zh` e `en` (o `verify.ps1` confere).
 
 > No espelho fica o `BinTimer.bin`: o jsDelivr rejeita `.exe`, então o mesmo binário usa outra extensão; o SHA256 confirma o conteúdo idêntico.
 
@@ -194,6 +223,11 @@ BinTimer/
 ├─ docs/                 ; índice por idioma + manual detalhado (chinês)
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          ; manifesto de atualização (gerado automaticamente)
+├─ tests/BinTimer.Tests/   # testes unitários de lógica pura (dotnet test: parsing / config / histórico / idioma)
+├─ release-notes/<ver>/    # notas de cada versão em 9 idiomas (release.ps1 gera notes_i18n)
+├─ verify.ps1              # verificação de consistência da versão (manifesto · espelho · chaves · links)
+├─ CONTRIBUTING.md         # guia de contribuição e de release
+├─ .github/workflows/      # CI: build/teste/verificação no push, Release na tag
 └─ LICENSE
 ```
 
@@ -214,13 +248,23 @@ Não. Lê apenas metadados da pasta da Lixeira (hora de exclusão, caminho origi
 Três causas comuns: permissão negada, arquivo em uso, bloqueio por antivírus. O app indica qual é e orienta a solução. Sem progresso, ele pausa sozinho em vez de ficar girando.
 
 **Preciso reconfigurar depois de mover o exe?**
-A config fica em `%APPDATA%\BinTimer` e segue o usuário; mover o exe não afeta. O atalho de iniciar com Windows perde o caminho e precisa ser marcado de novo.
+A config fica em `%APPDATA%\BinTimer` e segue o usuário; mover o exe não afeta. O início com o Windows também sobrevive: na próxima execução o app vê que o registro aponta para o caminho antigo e o reescreve para o exe atual (uma linha `autostart path repaired` no `debug.log`).
+
+**Aparece "editor desconhecido" / o SmartScreen bloqueia — é inseguro?**
+Não. É um projeto open-source individual, sem certificado de assinatura de código (não faz sentido repassar esse custo a quem usa uma ferramenta gratuita), e o Windows mostra esse aviso para qualquer exe não assinado. Para conferir, compare o `sha256` da página de [Releases](../../releases/latest) ou do [`version.json`](version.json) na raiz do repositório com:
+
+```powershell
+(Get-FileHash .\BinTimer.exe -Algorithm SHA256).Hash.ToLower()
+```
+
+Se bater, o arquivo não foi alterado no caminho. Depois use "Mais informações → Executar assim mesmo".
 
 ## Limitações conhecidas
 
 - Só trata de `$Recycle.Bin` em discos acessíveis localmente; arquivos travados são pulados e geralmente saem após reiniciar
 - Itens que precisam de privilégios maiores são pulados em vez de elevados (a menos que o modo administrador esteja ligado)
 - A proteção depende dos metadados `$I` da Lixeira; restos "meio apagados" sem par `$I` não têm horário legível e são tratados como limpáveis
+- A interface é desenhada em pixels fixos, sem escala por monitor: em escala de 125%/150% o layout continua alinhado, mas tudo é desenhado no tamanho de 100% e parece pequeno
 
 ## Changelog
 

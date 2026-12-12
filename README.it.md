@@ -100,6 +100,7 @@ Lo script chiama prima `make-icons.ps1` per generare le icone (logica in `tools\
 | `--sysclean-worker [ore]` | Cancellazione effettiva lato SYSTEM (chiamata dall'attività, non da usare manualmente) |
 | `--update-check` | Solo controllo versione, nessuna finestra; risultato in `%APPDATA%\BinTimer\update-check.txt` |
 | `--update-apply` | Aggiornamento silenzioso: scarica → verifica → sostituisce → riavvia |
+| `--diag` | Esporta un pacchetto di diagnostica sul desktop; il percorso va in debug.log e diagnostics-path.txt (senza finestre) |
 
 ## Configurazione
 
@@ -112,7 +113,7 @@ Interval=60        ; intervallo di controllo (secondi)
 Notify=1           ; notifica dopo la pulizia
 SystemMode=0       ; 1 = pulisci come amministratore (una richiesta di elevazione alla volta)
 Auto_Update=1      ; 1 = controllo aggiornamenti silenzioso una volta al giorno; 0 = senza rete
-Language=zh        ; lingua interfaccia: zh / en / ja / ko / pt / es / fr / it / ru (anche dal menu della barra del titolo)
+Language=zh        ; Lingua dell'interfaccia: zh / en / ja / ko / pt / es / fr / it / ru (al primo avvio segue la lingua di sistema, poi ricorda la scelta)
 
 [Rules]
 Rule_Size=1        ; regola dimensione on/off
@@ -138,12 +139,40 @@ Nessun server, nessun installer: un `version.json` nel repository e un piccolo `
 <details>
 <summary>Espandi: controllo → download → verifica → auto-sostituzione</summary>
 
-1. **Manifesto**: quattro URL provate in ordine; la prima che risponde è la fonte
+1. **Manifesto**: si provano tre URL in ordine; la prima che risponde è la fonte (GitHub → jsDelivr → jsDelivr di riserva)
 2. **Confronto versione**: c'è aggiornamento solo se il `version` del manifesto supera l'`AssemblyVersion`
 3. **Download**: gli `urls` vengono provati uno a uno; stop al primo successo
 4. **Verifica**: lo SHA256 del file scaricato viene confrontato con `sha256`; mancando la corrispondenza si scarta (anti-dirottamento, download incompleto)
 5. **Auto-sostituzione**: il nuovo exe viene scritto in `%TEMP%`; un `.cmd` aspetta 4 s → `move /y` sovrascrive (fino a 10 tentativi) → riavvia → si auto-cancella
 6. **Errore discreto**: rete assente, 404, verifica fallita: una sola riga di log, nessun file modificato
+
+```json
+{
+  "version": "1.6.0",
+  "date": "2026-12-11",
+  "size": 285184,
+  "sha256": "10545716…",
+  "notes": "what's new, shown in the update dialog (older clients read only this one)",
+  "notes_i18n": {
+    "zh": "新增 8 种界面语言，标题栏可一键切换",
+    "en": "Added 8 UI languages, switchable from the title bar",
+    "ja": "UI を 8 言語に拡張、タイトルバーから切り替え可能",
+    "ko": "UI 언어 8개 추가, 제목 표시줄에서 전환 가능",
+    "pt": "Adicionados 8 idiomas de interface, com troca na barra de título",
+    "es": "Añadidos 8 idiomas de interfaz, con cambio desde la barra de título",
+    "fr": "8 langues d'interface ajoutées, à basculer depuis la barre de titre",
+    "it": "Aggiunte 8 lingue dell'interfaccia, selezionabili dalla barra del titolo",
+    "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
+  },
+  "urls": [
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+  ]
+}
+```
+
+`notes_i18n` viene scelto in base alla lingua dell'interfaccia, con fallback a `en`, poi `zh`, poi il campo singolo `notes`. Le nove chiavi sono opzionali, ma tieni almeno `zh` e `en` (lo controlla `verify.ps1`).
 
 > Sullo specchio c'è `BinTimer.bin`: jsDelivr rifiuta gli `.exe`, quindi lo stesso binario usa un'estensione diversa; lo SHA256 conferma il contenuto identico.
 
@@ -194,6 +223,11 @@ BinTimer/
 ├─ docs/                 ; indice per lingua + manuale dettagliato (cinese)
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          ; manifesto aggiornamenti (generato automaticamente)
+├─ tests/BinTimer.Tests/   # test unitari di logica pura (dotnet test: parsing / config / cronologia / lingua)
+├─ release-notes/<ver>/    # note di ogni versione in 9 lingue (release.ps1 genera notes_i18n)
+├─ verify.ps1              # controllo di coerenza della versione (manifest · mirror · chiavi · link)
+├─ CONTRIBUTING.md         # guida al contributo e al rilascio
+├─ .github/workflows/      # CI: build/test/verifica al push, Release al tag
 └─ LICENSE
 ```
 
@@ -214,13 +248,23 @@ No. Legge solo i metadati della cartella del Cestino (orario di eliminazione, pe
 Tre cause comuni: permesso negato, file in uso, blocco antivirus. L'app indica quale e fornisce la soluzione. Senza progressi si mette in pausa invece di girare a vuoto.
 
 **Devo riconfigurare dopo aver spostato l'exe?**
-La config vive in `%APPDATA%\BinTimer` e segue l'utente; spostare l'exe non ha effetti. Il collegamento di avvio con Windows perde il percorso e va riselezionato.
+La config vive in `%APPDATA%\BinTimer` e segue l'utente; spostare l'exe non ha effetti. Anche l'avvio con Windows resta: al successivo avvio l'app nota che il registro punta al vecchio percorso e lo riscrive sull'exe attuale (una riga `autostart path repaired` in `debug.log`).
+
+**Windows dice "autore sconosciuto" / SmartScreen blocca: è pericoloso?**
+No. È un progetto open source individuale senza certificato di firma del codice (non ha senso far pagare questo costo a chi usa uno strumento gratuito), e Windows mostra l'avviso per qualsiasi exe non firmato. Per verificare, confronta lo `sha256` della pagina [Releases](../../releases/latest) o del [`version.json`](version.json) nella radice con:
+
+```powershell
+(Get-FileHash .\BinTimer.exe -Algorithm SHA256).Hash.ToLower()
+```
+
+Se coincidono, il file non è stato modificato durante il trasferimento. Poi scegli "Ulteriori informazioni → Esegui comunque".
 
 ## Limiti noti
 
 - Gestisce solo il `$Recycle.Bin` dei dischi accessibili localmente; i file bloccati vengono saltati e di solito si puliscono dopo un riavvio
 - Gli elementi che servono privilegi maggiori vengono saltati invece di essere elevati (a meno che la modalità amministratore sia attiva)
 - La protezione dipende dai metadati `$I` del Cestino; i residui "mezzi eliminati" senza coppia `$I` non hanno orario leggibile e vengono trattati come pulibili
+- L'interfaccia è disegnata in pixel fissi, senza ridimensionamento per monitor: con scala 125%/150% il layout resta allineato, ma tutto è disegnato al 100% e appare piccolo
 
 ## Changelog
 

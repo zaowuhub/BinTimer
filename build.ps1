@@ -32,7 +32,9 @@ $cscArgs = @(
     "/reference:System.dll",
     "/reference:System.Drawing.dll",
     "/reference:System.Windows.Forms.dll",
-    "/reference:System.Core.dll"
+    "/reference:System.Core.dll",
+    "/reference:System.IO.Compression.dll",
+    "/reference:System.IO.Compression.FileSystem.dll"
 ) + $sources
 
 Write-Output "compiling..."

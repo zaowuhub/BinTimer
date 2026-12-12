@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -26,16 +26,16 @@ namespace BinTimer
             _summary.BackColor = Color.Transparent;
             _summary.AutoSize = false;
             _summary.TextAlign = ContentAlignment.MiddleLeft;
-            _summary.SetBounds(16, 24, 290, 32);
+            _summary.SetBounds(Ui.Px(16), Ui.Px(24), Ui.Px(290), Ui.Px(32));
             Content.Controls.Add(_summary);
 
             _clear = new PsLink();
-            _clear.SetBounds(330, 33, 72, 18);
+            _clear.SetBounds(Ui.Px(330), Ui.Px(33), Ui.Px(72), Ui.Px(18));
             _clear.Click += ClearClick;
             Content.Controls.Add(_clear);
 
             _list = new HistoryList();
-            _list.SetBounds(0, 57, 418, 308);
+            _list.SetBounds(Ui.Px(0), Ui.Px(57), Ui.Px(418), Ui.Px(308));
             Content.Controls.Add(_list);
 
             _empty = new Label();
@@ -44,12 +44,12 @@ namespace BinTimer
             _empty.BackColor = Color.Transparent;
             _empty.AutoSize = false;
             _empty.TextAlign = ContentAlignment.MiddleCenter;
-            _empty.SetBounds(0, 200, 418, 24);
+            _empty.SetBounds(Ui.Px(0), Ui.Px(200), Ui.Px(418), Ui.Px(24));
             Content.Controls.Add(_empty);
             _empty.BringToFront();
 
             _btnClose = new PsBtn();
-            _btnClose.SetBounds(330, 380, 72, 26);
+            _btnClose.SetBounds(Ui.Px(330), Ui.Px(380), Ui.Px(72), Ui.Px(26));
             _btnClose.Click += delegate { Close(); };
             Content.Controls.Add(_btnClose);
 
@@ -57,8 +57,8 @@ namespace BinTimer
             {
                 using (Pen p = new Pen(Ui.Line))
                 {
-                    e.Graphics.DrawLine(p, 0, 56, Content.Width, 56);
-                    e.Graphics.DrawLine(p, 0, 365, Content.Width, 365);
+                    e.Graphics.DrawLine(p, 0, Ui.Px(56), Content.Width, Ui.Px(56));
+                    e.Graphics.DrawLine(p, 0, Ui.Px(365), Content.Width, Ui.Px(365));
                 }
             };
 
@@ -109,7 +109,8 @@ namespace BinTimer
         /// <summary>自绘记录列表：纯绘制、无子控件、无系统滚动条。</summary>
         private sealed class HistoryList : Control
         {
-            private const int RowH = 44;
+            private const int RowH = 44;                       // 逻辑行高（96 DPI 下的像素）
+            private static int RowPx { get { return Ui.Px(RowH); } }
             private List<History.Entry> _items = new List<History.Entry>();
             private int _scroll;
 
@@ -129,7 +130,7 @@ namespace BinTimer
 
             private int MaxScroll
             {
-                get { return Math.Max(0, _items.Count - Math.Max(1, Height / RowH)); }
+                get { return Math.Max(0, _items.Count - Math.Max(1, Height / RowPx)); }
             }
 
             protected override void OnMouseWheel(MouseEventArgs e)
@@ -146,7 +147,8 @@ namespace BinTimer
                 Graphics g = e.Graphics;
                 g.Clear(Ui.FieldBg);
 
-                int visible = Math.Max(1, Height / RowH);
+                int rowH = RowPx;
+                int visible = Math.Max(1, Height / rowH);
                 using (Pen hair = new Pen(Ui.Line))
                 {
                     for (int i = 0; i < visible; i++)
@@ -155,35 +157,36 @@ namespace BinTimer
                         if (idx >= _items.Count) break;
 
                         History.Entry it = _items[idx];
-                        int y = i * RowH;
+                        int yl = i * RowH;          // 逻辑 y：交给 Ui.* 时不用换算
+                        int y = Ui.Px(yl);          // 设备 y：画底色与分隔线用
                         if (i % 2 == 1)
                         {
                             using (SolidBrush b = new SolidBrush(Ui.RowAlt))
-                                g.FillRectangle(b, 0, y, Width, RowH);
+                                g.FillRectangle(b, 0, y, Width, rowH);
                         }
 
-                        Ui.Left(g, it.Time.ToString("yyyy-MM-dd HH:mm"), Ui.F, Ui.TextStrong, 16, y + 6, 160, 17);
+                        Ui.Left(g, it.Time.ToString("yyyy-MM-dd HH:mm"), Ui.F, Ui.TextStrong, 16, yl + 6, 160, 17);
 
                         bool blocked = History.IsBlocked(it);
                         Color rc = blocked ? Ui.Warn : (it.Manual ? Ui.LinkColor : Ui.TextDim);
-                        Ui.Right(g, History.Describe(it), Ui.FSmall, rc, Width - 246, y + 7, 230, 16);
+                        Ui.Right(g, History.Describe(it), Ui.FSmall, rc, Ui.U(Width) - 246, yl + 7, 230, 16);
 
                         string detail = Lang.F("hisFreed", RecycleBin.FormatSize(it.Freed), RecycleBin.FormatCount(it.Count));
                         if (it.Kept > 0) detail += Lang.F("hisKept", it.Kept);
                         if (it.Remaining > 0) detail += Lang.F("hisLeft", RecycleBin.FormatCount(it.Remaining));
-                        Ui.Left(g, detail, Ui.FSmall, Ui.TextDim, 16, y + 23, Width - 32, 16);
+                        Ui.Left(g, detail, Ui.FSmall, Ui.TextDim, 16, yl + 23, Ui.U(Width) - 32, 16);
 
-                        g.DrawLine(hair, 16, y + RowH - 1, Width - 16, y + RowH - 1);
+                        g.DrawLine(hair, Ui.Px(16), y + rowH - 1, Width - Ui.Px(16), y + rowH - 1);
                     }
                 }
 
                 if (MaxScroll > 0)
                 {
-                    int visibleRows = Math.Max(1, Height / RowH);
-                    int thumbH = Math.Max(24, Height * visibleRows / _items.Count);
+                    int visibleRows = Math.Max(1, Height / RowPx);
+                    int thumbH = Math.Max(Ui.Px(24), Height * visibleRows / _items.Count);
                     int top = (Height - thumbH) * _scroll / MaxScroll;
                     using (SolidBrush b = new SolidBrush(Color.FromArgb(105, 105, 105)))
-                        g.FillRectangle(b, Width - 5, top, 3, thumbH);
+                        g.FillRectangle(b, Width - Ui.Px(5), top, Ui.Px(3), thumbH);
                 }
             }
 

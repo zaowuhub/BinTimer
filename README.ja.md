@@ -100,6 +100,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 | `--sysclean-worker [時間]` | SYSTEM 側の実削除（タスクから呼ばれる手動実行非推奨） |
 | `--update-check` | 更新確認のみ、ウィンドウなし。結果は `%APPDATA%\BinTimer\update-check.txt` |
 | `--update-apply` | サイレント更新：DL → 検証 → 置換 → 再起動、バッチ一括更新向け |
+| `--diag` | 診断パッケージをデスクトップに書き出し、パスは debug.log と diagnostics-path.txt に記録（ウィンドウなし） |
 
 ## 設定
 
@@ -112,7 +113,7 @@ Interval=60        ; 巡視間隔（秒）
 Notify=1           ; 清掃後のバルーン通知
 SystemMode=0       ; 1 = 管理者権限で清掃（都度 UAC 確認）
 Auto_Update=1      ; 1 = 起動後 1 日 1 回サイレント更新チェック / 0 = 完全オフライン
-Language=zh        ; UI 言語: zh / en / ja / ko / pt / es / fr / it / ru（タイトルバーからも切替可）
+Language=zh        ; UI 言語：zh / en / ja / ko / pt / es / fr / it / ru（初回はシステム言語に合わせ、以降は選択を記憶）
 
 [Rules]
 Rule_Size=1        ; 容量ルール ON/OFF
@@ -138,12 +139,40 @@ Last_Update_Check=... ; 前回更新チェック時刻（自動書込み）
 <details>
 <summary>展開：確認 → DL → 検証 → 自己置換の流れ</summary>
 
-1. **マニフェスト取得**：4 つの URL を順に試し、最初に応答したものを使用
+1. **マニフェスト取得**：3 つの URL を順に試し、最初に応答したものを使用（GitHub オリジン → jsDelivr → jsDelivr 予備）
 2. **バージョン比較**：マニフェストの `version` が `AssemblyVersion` より大きい場合のみ新版あり
 3. **ダウンロード**：`urls` を順に試行、成功したら停止
 4. **検証**：DL ファイルの SHA256 を `sha256` と照合、不一致なら破棄（なりすまし・途中切れ対策）
 5. **自己置換**：新 exe を `%TEMP%` に書き、`.cmd` を生成。4 秒待機 → `move /y` で上書き（最大 10 回リトライ）→ 再起動 → 自己削除
 6. **失敗は非表示**：通信不通・404・検証失敗はログ 1 件のみ、ファイルは変更しません
+
+```json
+{
+  "version": "1.6.0",
+  "date": "2026-12-11",
+  "size": 285184,
+  "sha256": "10545716…",
+  "notes": "what's new, shown in the update dialog (older clients read only this one)",
+  "notes_i18n": {
+    "zh": "新增 8 种界面语言，标题栏可一键切换",
+    "en": "Added 8 UI languages, switchable from the title bar",
+    "ja": "UI を 8 言語に拡張、タイトルバーから切り替え可能",
+    "ko": "UI 언어 8개 추가, 제목 표시줄에서 전환 가능",
+    "pt": "Adicionados 8 idiomas de interface, com troca na barra de título",
+    "es": "Añadidos 8 idiomas de interfaz, con cambio desde la barra de título",
+    "fr": "8 langues d'interface ajoutées, à basculer depuis la barre de titre",
+    "it": "Aggiunte 8 lingue dell'interfaccia, selezionabili dalla barra del titolo",
+    "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
+  },
+  "urls": [
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+  ]
+}
+```
+
+`notes_i18n` は UI 言語で選ばれ、無ければ `en` → `zh` → 単一の `notes` の順にフォールバックします。9 つのキーはすべて任意ですが、`zh` と `en` は入れてください（`verify.ps1` が検査します）。
 
 > ミラーには `BinTimer.bin` を配置しています。jsDelivr は `.exe` を配布しないため、同じバイナリの拡張子違いです。SHA256 で内容が同一であることを確認できます。
 
@@ -194,6 +223,11 @@ BinTimer/
 ├─ docs/                 # 言語別インデックス + 詳細マニュアル（中国語）
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          # 更新マニフェスト（自動生成）
+├─ tests/BinTimer.Tests/   # 純ロジックの単体テスト（dotnet test：解析／設定／履歴／言語）
+├─ release-notes/<ver>/    # 版ごとの 9 言語の更新説明（release.ps1 が notes_i18n に書き込む）
+├─ verify.ps1              # リリース整合性チェック（マニフェスト・ミラー・言語キー・README リンク）
+├─ CONTRIBUTING.md         # コントリビュートとリリースの手引き
+├─ .github/workflows/      # CI：push でビルド／テスト／自己チェック、タグで Release 公開
 └─ LICENSE
 ```
 
@@ -214,13 +248,23 @@ BinTimer/
 権限拒否・使用中・セキュリティソフトによるブロックの 3 種類が代表的です。どの理由かを明記し対策を提示します。進展がなければ自動で一時停止し、空回りしません。
 
 **exe を移動したら再設定が必要ですか？**
-設定は `%APPDATA%\BinTimer` にありユーザーに追随するので、exe の移動は影響しません。ただし自動起動のパスは失効するため、再度チェックが必要です。
+設定は `%APPDATA%\BinTimer` にありユーザーに追随するので、exe の移動は影響しません。自動起動も失われません：次回起動時にレジストリが旧パスを指しているのを検出し、現在の exe に書き換えます（`debug.log` に `autostart path repaired` が 1 行残ります）。
+
+**「不明な発行元」と表示される／SmartScreen で止められるのは危険だから？**
+いいえ。個人のオープンソースプロジェクトでコード署名証明書を購入していないため（無料ツールの利用者に負担をかける理由がありません）、未署名の exe には Windows が必ずこの警告を出します。確認したい場合は、[Releases](../../releases/latest) またはリポジトリ直下の [`version.json`](version.json) にある `sha256` と、次のコマンドの結果を見比べてください。
+
+```powershell
+(Get-FileHash .\BinTimer.exe -Algorithm SHA256).Hash.ToLower()
+```
+
+一致すれば転送中に改変されていません。「詳細情報 → 実行」で起動できます。
 
 ## 既知の制限
 
 - ローカル接続ドライブの `$Recycle.Bin` のみ対応。占有中のファイルはスキップされ、再起動後に清掃されることが多いです
 - より高い権限が必要な項目は、管理者モード ON 時以外は昇格せずスキップします
 - 保護期は `$I` メタデータに依存します。`$I` のペアがない「半削除」残骸は時刻が読めず、清掃可能として扱われます
+- UI は固定ピクセル描画で、モニターごとのスケーリングには未対応です。表示スケール 125%/150% でもレイアウトは崩れませんが、100% のサイズで描画されるため小さく見えます
 
 ## 更新履歴
 

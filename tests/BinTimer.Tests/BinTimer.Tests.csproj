@@ -12,6 +12,12 @@
   <ItemGroup>
     <Compile Include="..\..\src\Policy.cs" Link="Policy.cs" />
     <Compile Include="..\..\src\Lang.cs" Link="Lang.cs" />
+    <Compile Include="..\..\src\Json.cs" Link="Json.cs" />
+    <Compile Include="..\..\src\Manifest.cs" Link="Manifest.cs" />
+    <Compile Include="..\..\src\InfoHeader.cs" Link="InfoHeader.cs" />
+    <Compile Include="..\..\src\Config.cs" Link="Config.cs" />
+    <Compile Include="..\..\src\Log.cs" Link="Log.cs" />
+    <Compile Include="..\..\src\History.cs" Link="History.cs" />
   </ItemGroup>
 
   <ItemGroup>
