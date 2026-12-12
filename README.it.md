@@ -1,13 +1,13 @@
 <div align="center">
   <img src="assets/logo.png" width="86" alt="Icona BinTimer" />
 
-  <h1>BinTimer</h1>
+  <h1>BinTimer · Pulizia pianificata del Cestino</h1>
 
   <b>Svuota il Cestino al momento giusto, discreto nella barra delle applicazioni.</b>
 
   <p>
     <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-Windows-000000?style=for-the-badge&logo=windows&logoColor=white" alt="Scarica per Windows" /></a>
-    <a href="docs/使用说明.md"><img src="https://img.shields.io/badge/Docs-Manuale-1E90FF?style=for-the-badge" alt="Documentazione" /></a>
+    <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-Manuale-1E90FF?style=for-the-badge" alt="Documentazione" /></a>
     <a href="https://zaowuhub.com"><img src="https://img.shields.io/badge/Website-zaowuhub.com-1E90FF?style=for-the-badge" alt="Sito zaowuhub.com" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge" alt="License MIT" /></a>
   </p>
@@ -19,6 +19,12 @@
 
 ---
 
+## Panoramica
+
+**BinTimer (Pulizia pianificata del Cestino)** è un'utilità leggera residente nella barra delle applicazioni di Windows. Svuota il Cestino automaticamente secondo le regole che imposti, pulisce quando una regola è raggiunta e registra ora e volume della pulizia. Di giorno resta discreto nella barra: senza pubblicità, senza scansione dell'intero disco, senza servizio in background.
+
+Risolve due fastidi comuni: uno è il Cestino che si accumula con file temporanei, installer e documenti scartati che occupano silenziosamente il disco C:; l'altro è non voler installare un pulitore pesante, residente, con notifiche e "ottimizzazione profonda", solo per svuotare il Cestino. BinTimer vigila solo il Cestino, le regole sono tue e ogni pulizia è tracciabile.
+
 ## Perché esiste
 
 Il Cestino di Windows si svuota solo quando lo fai tu. Così decine di migliaia di file temporanei divorano poco a poco il disco C:, e quando te ne accorgi è già tardi.
@@ -27,10 +33,13 @@ La maggior parte dei programmi di pulizia installa un servizio, resta residente,
 
 BinTimer fa una sola cosa: **sorveglia il Cestino, pulisce quando una regola è raggiunta, registra l'operazione, poi resta discreto nella barra delle applicazioni.**
 
-- Un exe, si apre con doppio clic; si disinstalla cancellando il file
-- Memoria quasi nulla a riposo; il working set viene rilasciato dopo ogni passaggio (misurato a 0,2 MB)
-- **Offline**, tranne il controllo aggiornamenti; verifica con `grep -r "Http\|Socket"`
-- Non legge il contenuto dei file, solo i metadati del Cestino
+- **Tre regole indipendenti**：dimensione ≥ X MB, elementi ≥ Y, età ≥ Z ore; una qualsiasi attiva la pulizia
+- **Protezione contro la cancellazione accidentale**：gli elementi cancellati nelle ultime N ore vengono saltati; prima della pulizia legge l'orario reale di cancellazione di ciascuno e conserva integri quelli nel periodo di protezione
+- **Cronologia tracciabile**：spazio liberato, elementi rimossi e regola attivata vengono registrati, con l'elenco dell'ultima pulizia consultabile
+- **Portatile e leggero**：un exe, si apre con doppio clic; si disinstalla cancellando il file; nessuna scrittura nella cartella programma, nessun servizio; config e log in `%APPDATA%\BinTimer`
+- **Memoria quasi nulla a riposo**：il working set viene rilasciato dopo ogni passaggio (misurato a 0,2 MB)
+- **Offline di default**：nessuna rete tranne il controllo aggiornamenti; verifica con `grep -r "Http\|Socket"`; non legge il contenuto dei file, solo i metadati del Cestino
+- **Nove lingue di interfaccia**：cinese, inglese, giapponese, coreano, portoghese, spagnolo, francese, italiano e russo, cambio con un clic e scelta memorizzata
 
 ## Screenshot
 
@@ -182,7 +191,7 @@ BinTimer/
 │  ├─ Lang.cs            ; tabella delle 9 lingue
 │  └─ ...
 ├─ assets/               ; risorse statiche
-├─ docs/                 ; manuale dettagliato (cinese)
+├─ docs/                 ; indice per lingua + manuale dettagliato (cinese)
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          ; manifesto aggiornamenti (generato automaticamente)
 └─ LICENSE

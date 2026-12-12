@@ -189,18 +189,33 @@ namespace BinTimer
             public long TotalBytes;
             public long TotalItems;
             public long Protected;
+            /// <summary>缺少 $I 配对、读不到删除时间的「半删残留」条目数。</summary>
+            public long Unknown;
 
             public void Add(ItemInfo info, long fallbackSize)
             {
                 long size = info != null ? info.Size : fallbackSize;
                 DateTime when = info != null ? info.DeletedUtc.ToLocalTime() : DateTime.Now;
                 string name = (info != null && !string.IsNullOrEmpty(info.OriginalPath))
-                    ? info.OriginalPath : "(名称未知)";
+                    ? info.OriginalPath : Lang.T("nameUnknown");
                 TotalBytes += size;
                 TotalItems++;
                 if (Lines.Count < 3000)
                 {
                     Lines.Add(when.ToString("MM-dd HH:mm:ss") + "\t" + FormatSize(size) + "\t" + name);
+                }
+            }
+
+            /// <summary>记录一条读不到删除时间的半删残留（$R 无配对 $I）。</summary>
+            public void AddUnknown(long fallbackSize)
+            {
+                TotalBytes += fallbackSize;
+                TotalItems++;
+                Unknown++;
+                if (Lines.Count < 3000)
+                {
+                    Lines.Add(DateTime.Now.ToString("MM-dd HH:mm:ss") + "\t" + FormatSize(fallbackSize) +
+                        "\t" + Lang.T("nameUnknown") + Lang.T("noDeleteTime"));
                 }
             }
         }
@@ -374,23 +389,31 @@ namespace BinTimer
         private static string PlanText(CleanPlan plan, double keepHours, bool dryRun)
         {
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine(dryRun ? "BinTimer 试运行清单（未删除任何文件）" : "BinTimer 清理清单");
-            sb.AppendLine("时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-            sb.AppendLine("可清理：" + FormatSize(plan.TotalBytes) + "  共 " + plan.TotalItems + " 项" +
-                          (plan.Protected > 0
-                              ? ("　保留 " + plan.Protected + " 项（最近 " + keepHours.ToString("0.#") + " 小时内删除）")
-                              : ""));
+            sb.AppendLine(Lang.T(dryRun ? "planDry" : "planClean"));
+            sb.AppendLine(Lang.F("planTime", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")));
+
+            StringBuilder head = new StringBuilder();
+            head.Append(Lang.F("planHead", FormatSize(plan.TotalBytes), plan.TotalItems));
+            if (plan.Protected > 0)
+            {
+                head.Append(Lang.F("planKept", plan.Protected, keepHours.ToString("0.#")));
+            }
+            if (plan.Unknown > 0)
+            {
+                head.Append(Lang.F("planUnknown", plan.Unknown));
+            }
+            sb.AppendLine(head.ToString());
             sb.AppendLine(new string('-', 46));
             if (plan.Lines.Count == 0)
             {
-                sb.AppendLine("（没有需要清理的项目）");
+                sb.AppendLine(Lang.T("planEmpty"));
             }
             else
             {
                 foreach (string line in plan.Lines) sb.AppendLine(line);
                 if (plan.TotalItems > plan.Lines.Count)
                 {
-                    sb.AppendLine("…… 另有 " + (plan.TotalItems - plan.Lines.Count) + " 项未列出");
+                    sb.AppendLine(Lang.F("planMore", plan.TotalItems - plan.Lines.Count));
                 }
             }
             return sb.ToString();
@@ -429,6 +452,24 @@ namespace BinTimer
                             continue;
                         }
                         plan.Add(info, info.Size);
+                    }
+
+                    // 半删残留：$R 存在但没有配对 $I、读不到删除时间的条目，单独标注
+                    string[] rFiles;
+                    try { rFiles = Directory.GetFiles(sidDir, "$R*"); }
+                    catch { rFiles = null; }
+                    if (rFiles != null)
+                    {
+                        foreach (string r in rFiles)
+                        {
+                            string rn = Path.GetFileName(r);
+                            string suffix = rn.Length > 2 ? rn.Substring(2) : "";
+                            if (infos.ContainsKey(suffix)) continue;
+                            long size = 0;
+                            try { size = new FileInfo(r).Length; }
+                            catch { }
+                            plan.AddUnknown(size);
+                        }
                     }
                 }
             }
@@ -640,10 +681,10 @@ namespace BinTimer
         /// <summary>猜测是哪个安全软件拦住了删除（仅用于给出提示文案）。</summary>
         public static string DetectBlocker()
         {
-            if (Proc("ZhuDongFangYu") || Proc("360tray") || Proc("360Safe")) return "360 安全卫士";
-            if (Proc("QQPCTray") || Proc("QQPCRTP") || Proc("QMDL")) return "腾讯电脑管家";
-            if (Proc("HipsTray") || Proc("HipsDaemon") || Proc("wsctrl")) return "火绒安全";
-            if (Proc("kxetray") || Proc("kxescore")) return "金山毒霸";
+            if (Proc("ZhuDongFangYu") || Proc("360tray") || Proc("360Safe")) return Lang.T("av360");
+            if (Proc("QQPCTray") || Proc("QQPCRTP") || Proc("QMDL")) return Lang.T("avTencent");
+            if (Proc("HipsTray") || Proc("HipsDaemon") || Proc("wsctrl")) return Lang.T("avHuorong");
+            if (Proc("kxetray") || Proc("kxescore")) return Lang.T("avKingsoft");
             if (Proc("MsMpEng")) return "Windows Defender";
             return null;
         }

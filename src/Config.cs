@@ -27,9 +27,13 @@ namespace BinTimer
         public int KeepHours = 2;                // 保护时长（小时）
         public bool SystemMode = false;          // 以 SYSTEM 权限清理（高级，避免安全软件拦截）
         public bool AutoUpdate = true;           // 启动后每天静默检查一次新版本
-        public string Language = "zh";           // 界面语言：zh / en
+        public string Language = "zh";           // 界面语言：zh / en / ja / ko / pt / es / fr / it / ru
         public DateTime LastClean = DateTime.MinValue;
         public DateTime LastUpdateCheck = DateTime.MinValue;
+
+        /// <summary>配置格式版本；老版本读取后经 Migrate 迁移并回写当前版本。</summary>
+        public const int CurrentConfigVersion = 1;
+        public int ConfigVersion = CurrentConfigVersion;
 
         public static string ConfigDir
         {
@@ -115,12 +119,19 @@ namespace BinTimer
                         case "language": c.Language = Lang.IsKnown(val.Trim().ToLowerInvariant()) ? val.Trim().ToLowerInvariant() : "zh"; break;
                         case "last_clean": c.LastClean = ToDate(val); break;
                         case "last_update_check": c.LastUpdateCheck = ToDate(val); break;
+                        case "config_version": c.ConfigVersion = ToInt(val, CurrentConfigVersion); break;
                     }
                 }
             }
             catch
             {
                 // 配置损坏时回落到默认值，不影响主程序运行
+            }
+
+            if (c.ConfigVersion < CurrentConfigVersion)
+            {
+                Migrate(c, c.ConfigVersion);
+                c.ConfigVersion = CurrentConfigVersion;
             }
 
             // 安全兜底：没有上次清理时间（首次安装/配置被清空）时不立即触发，
@@ -153,7 +164,7 @@ namespace BinTimer
             try
             {
                 StringBuilder sb = new StringBuilder();
-                sb.AppendLine("; BinTimer 配置文件，保存后立即生效");
+                sb.AppendLine("; " + Lang.T("cfgHeader"));
                 sb.AppendLine("[General]");
                 sb.AppendLine("Enabled=" + (Enabled ? "1" : "0"));
                 sb.AppendLine("Interval=" + CheckIntervalSec.ToString(CultureInfo.InvariantCulture));
@@ -161,6 +172,7 @@ namespace BinTimer
                 sb.AppendLine("SystemMode=" + (SystemMode ? "1" : "0"));
                 sb.AppendLine("Auto_Update=" + (AutoUpdate ? "1" : "0"));
                 sb.AppendLine("Language=" + (Lang.IsKnown(Language) ? Language : "zh"));
+                sb.AppendLine("Config_Version=" + CurrentConfigVersion.ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("[Rules]");
                 sb.AppendLine("Rule_Size=" + (RuleSize ? "1" : "0"));
                 sb.AppendLine("Size_MB=" + SizeMB.ToString("0.##", CultureInfo.InvariantCulture));
@@ -185,6 +197,12 @@ namespace BinTimer
             {
                 // 写配置失败（权限/占用）时静默，不弹窗打扰
             }
+        }
+
+        /// <summary>老版本配置迁移钩子：按旧版本号补齐 / 纠正字段。当前版本暂无迁移项，保留给后续版本。</summary>
+        private static void Migrate(Config c, int oldVersion)
+        {
+            // 示例：1 → 2 时把某字段换算成新单位、改名键名等。
         }
 
         private static bool ToBool(string s, bool def)

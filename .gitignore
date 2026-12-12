@@ -17,6 +17,10 @@
 *.log
 *.tmp
 
+# .NET 测试构建产物
+tests/**/bin/
+tests/**/obj/
+
 # 编辑器 / 系统杂项
 .vs/
 .idea/

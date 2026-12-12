@@ -1,13 +1,13 @@
 <div align="center">
   <img src="assets/logo.png" width="86" alt="Icono BinTimer" />
 
-  <h1>BinTimer</h1>
+  <h1>BinTimer · Limpieza Programada de la Papelera</h1>
 
   <b>Vacía la Papelera a su hora, quieto en la bandeja del sistema.</b>
 
   <p>
     <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-Windows-000000?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar para Windows" /></a>
-    <a href="docs/使用说明.md"><img src="https://img.shields.io/badge/Docs-Manual-1E90FF?style=for-the-badge" alt="Documentación" /></a>
+    <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-Manual-1E90FF?style=for-the-badge" alt="Documentación" /></a>
     <a href="https://zaowuhub.com"><img src="https://img.shields.io/badge/Website-zaowuhub.com-1E90FF?style=for-the-badge" alt="Sitio zaowuhub.com" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge" alt="License MIT" /></a>
   </p>
@@ -19,6 +19,12 @@
 
 ---
 
+## Visión general
+
+**BinTimer (Limpieza Programada de la Papelera)** es una utilidad ligera que vive en la bandeja del sistema Windows. Vacía la Papelera automáticamente según las reglas que defines, limpia cuando se cumple una regla y registra la hora y el volumen de la limpieza. En el día a día queda quieto en la bandeja: sin anuncios, sin análisis de todo el disco, sin servicio en segundo plano.
+
+Resuelve dos molestias comunes: una es la Papelera acumulada durante mucho tiempo, con temporales, instaladores y documentos descartados ocupando en silencio el disco C:; la otra es no querer instalar un limpiador pesado, residente, con avisos y "optimización profunda", solo para vaciar la Papelera. BinTimer solo vigila la Papelera, las reglas las pones tú y cada limpieza es trazable.
+
 ## Por qué existe
 
 La Papelera de Windows solo se vacía cuando lo haces tú. Así, decenas de miles de archivos temporales van comiendo el disco C:, y cuando te das cuenta ya es tarde.
@@ -27,10 +33,13 @@ La mayoría de limpiadores instalan un servicio, permanecen residentes, escanean
 
 BinTimer hace una sola cosa: **vigila la Papelera, limpia cuando se cumple una regla, lo registra y vuelve a quedarse quieto en la bandeja.**
 
-- Un exe, se abre con doble clic; se desinstala borrando el archivo
-- Casi sin memoria en reposo; el conjunto de trabajo se libera tras cada pasada (medido hasta 0,2 MB)
-- **Sin red**, salvo la comprobación de actualización; verifícalo con `grep -r "Http\|Socket"`
-- No lee el contenido de tus archivos, solo los metadatos de la propia Papelera
+- **Tres reglas independientes**：tamaño ≥ X MB, elementos ≥ Y, antigüedad ≥ Z horas; cualquiera dispara la limpieza
+- **Protección contra borrado accidental**：se omiten los elementos borrados en las últimas N horas; antes de limpiar lee la hora real de borrado de cada uno y conserva íntegros los del periodo de protección
+- **Historial trazable**：se registran el espacio liberado, los elementos eliminados y la regla activada, con la lista de la última limpieza disponible
+- **Portátil y limpio**：un exe, se abre con doble clic; se desinstala borrando el archivo; sin escritura en la carpeta del programa ni servicio; config y registros en `%APPDATA%\BinTimer`
+- **Casi sin memoria en reposo**：el conjunto de trabajo se libera tras cada pasada (medido hasta 0,2 MB)
+- **Sin red por defecto**：ninguna petición salvo la comprobación de actualización; verifícalo con `grep -r "Http\|Socket"`; no lee el contenido de tus archivos, solo los metadatos de la Papelera
+- **Nueve idiomas de interfaz**：chino, inglés, japonés, coreano, portugués, español, francés, italiano y ruso, cambio con un clic y elección recordada
 
 ## Capturas
 
@@ -182,7 +191,7 @@ BinTimer/
 │  ├─ Lang.cs            ; tabla de idiomas (9)
 │  └─ ...
 ├─ assets/               ; recursos estáticos
-├─ docs/                 ; manual detallado (chino)
+├─ docs/                 ; índice por idioma + manual detallado (chino)
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          ; manifiesto de actualización (generado automáticamente)
 └─ LICENSE

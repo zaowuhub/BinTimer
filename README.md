@@ -88,6 +88,8 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 
 系统要求：Windows 10 / 11（Win8.1 亦可；Win7 需先安装 .NET Framework 4.x）。**不需要 .NET SDK、不需要安装程序、不写注册表。**
 
+> 官网镜像（zaowuhub.com）与 jsDelivr 缓存可能比 GitHub Release 滞后一段时间，版本以 [Releases](../../releases/latest) 页面为准。
+
 ## 从源码编译
 
 只要系统里有 .NET Framework 4.x（`csc.exe` 随系统自带）：
@@ -223,13 +225,14 @@ BinTimer/
 ├─ tools/LogoGen.cs        # 图标生成器（多尺寸 ICO + 对比图）
 ├─ assets/                 # 仓库内引用的静态资源
 ├─ docs/
+│  ├─ README.md            # 文档索引（9 种语言入口）
 │  └─ 使用说明.md           # 详细使用文档（含失败排查）
 ├─ build.ps1               # 一键编译（src → BinTimer.exe）
 ├─ release.ps1             # 一键发版（改版本号 → 编译 → dist/zip → version.json）
 ├─ make-icons.ps1          # 生成图标（调用 tools/LogoGen.cs）
 ├─ version.json            # 更新清单（release.ps1 自动生成，勿手改）
 ├─ build/                  # 构建中间件（图标、ICO）—— 不入库
-├─ dist/                   # 发版产物（exe、zip、便携目录）—— 不入库
+├─ dist/                   # BinTimer.exe/.bin 入库做更新镜像，zip 与便携目录只在 Releases
 └─ LICENSE
 ```
 

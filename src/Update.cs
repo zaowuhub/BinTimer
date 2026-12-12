@@ -36,13 +36,14 @@ namespace BinTimer
     {
         /// <summary>
         /// 版本清单地址，按顺序尝试，第一个能通的胜出。
-        /// 官网优先（国内最快），其次 jsDelivr 的两个 CDN 节点，最后 GitHub 源站。
+        /// GitHub 源站最权威放第一；其次是 jsDelivr 的两个 CDN 节点（国内可通，但可能有几分钟缓存延迟）；
+        /// 官网镜像放最后——它当前返回 404，留着只当站点恢复后的兜底，不影响正常检查速度。
         /// </summary>
         private static readonly string[] ManifestUrls = new string[] {
-            "https://zaowuhub.com/bintimer/version.json",
             "https://raw.githubusercontent.com/zaowuhub/BinTimer/main/version.json",
             "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json",
-            "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json"
+            "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@main/version.json",
+            "https://zaowuhub.com/bintimer/version.json"
         };
 
         static Updater()
@@ -129,7 +130,7 @@ namespace BinTimer
 
             if (json == null)
             {
-                err = "检查更新失败（网络不通或地址失效）。\r\n\r\n" + string.Join("\r\n", errors.ToArray());
+                err = Lang.T("upCheckFail") + "\r\n\r\n" + string.Join("\r\n", errors.ToArray());
                 return null;
             }
 
@@ -138,7 +139,7 @@ namespace BinTimer
             Version remote;
             if (!Version.TryParse(ver, out remote))
             {
-                err = "版本信息格式不对：version = " + (ver == null ? "(空)" : ver);
+                err = Lang.F("upBadVersion", ver == null ? Lang.T("valEmpty") : ver);
                 return null;
             }
             info.Version = remote;
@@ -163,7 +164,7 @@ namespace BinTimer
             if (!probe.HasUpdate) return null;
             if (probe.Info.Urls.Length == 0)
             {
-                err = "版本信息里没有下载地址（urls）。";
+                err = Lang.T("upNoUrls");
                 return null;
             }
             return probe.Info;
@@ -184,7 +185,16 @@ namespace BinTimer
                     byte[] data = GetBytes(url, 30000);
                     if (data == null || data.Length < 20000)
                     {
-                        errors.Add(url + " → 文件不完整（" + (data == null ? 0 : data.Length) + " 字节）");
+                        string why = url + " → " + Lang.F("upBroken", data == null ? 0 : data.Length);
+                        errors.Add(why);
+                        Log.Warn(why);
+                        continue;
+                    }
+                    if (info.Size > 0 && data.Length != info.Size)
+                    {
+                        string why = url + " → " + Lang.F("upSizeMismatch", info.Size, data.Length);
+                        errors.Add(why);
+                        Log.Warn(why);
                         continue;
                     }
                     if (info.Sha256.Length >= 32)
@@ -192,7 +202,9 @@ namespace BinTimer
                         string sha = Sha256(data);
                         if (!string.Equals(sha, info.Sha256, StringComparison.OrdinalIgnoreCase))
                         {
-                            errors.Add(url + " → SHA256 不一致");
+                            string why = url + " → " + Lang.T("upShaMismatch");
+                            errors.Add(why);
+                            Log.Warn(why);
                             continue;
                         }
                     }
@@ -202,11 +214,13 @@ namespace BinTimer
                 }
                 catch (Exception ex)
                 {
-                    errors.Add(url + " → " + ex.Message);
+                    string why = url + " → " + ex.Message;
+                    errors.Add(why);
+                    Log.Error(ex);
                 }
             }
 
-            err = "下载失败，已尝试 " + info.Urls.Length + " 个地址：\r\n\r\n" + string.Join("\r\n", errors.ToArray());
+            err = Lang.F("upDownloadFail", info.Urls.Length) + "\r\n\r\n" + string.Join("\r\n", errors.ToArray());
             return false;
         }
 
@@ -229,12 +243,11 @@ namespace BinTimer
                 {
                     File.Copy(newExe, fallback, true);
                     Process.Start("explorer.exe", "/select,\"" + fallback + "\"");
-                    err = "当前目录没有写入权限（多半在 Program Files 下）。\r\n\r\n" +
-                          "新版已另存到桌面：\r\n" + fallback + "\r\n\r\n手动替换同名文件即可。";
+                    err = Lang.F("upNoWriteSaved", fallback);
                 }
                 catch (Exception ex)
                 {
-                    err = "当前目录没有写入权限，另存到桌面也失败了：" + ex.Message;
+                    err = Lang.F("upNoWriteFail", ex.Message);
                 }
                 return false;
             }
@@ -267,7 +280,7 @@ namespace BinTimer
             }
             catch (Exception ex)
             {
-                err = "启动更新脚本失败：" + ex.Message;
+                err = Lang.F("upScriptFail", ex.Message);
                 return false;
             }
         }
@@ -335,7 +348,7 @@ namespace BinTimer
                 while ((n = s.Read(buf, 0, buf.Length)) > 0)
                 {
                     ms.Write(buf, 0, n);
-                    if (ms.Length > 64L * 1024 * 1024) throw new IOException("响应过大");
+                    if (ms.Length > 64L * 1024 * 1024) throw new IOException(Lang.T("upTooLarge"));
                 }
                 return ms.ToArray();
             }

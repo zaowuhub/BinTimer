@@ -1,13 +1,13 @@
 <div align="center">
   <img src="assets/logo.png" width="86" alt="Ícone BinTimer" />
 
-  <h1>BinTimer</h1>
+  <h1>BinTimer · Limpeza Agendada da Lixeira</h1>
 
   <b>Esvazia a Lixeira no horário certo, silencioso na bandeja do sistema.</b>
 
   <p>
     <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-Windows-000000?style=for-the-badge&logo=windows&logoColor=white" alt="Download para Windows" /></a>
-    <a href="docs/使用说明.md"><img src="https://img.shields.io/badge/Docs-Manual-1E90FF?style=for-the-badge" alt="Documentação" /></a>
+    <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-Manual-1E90FF?style=for-the-badge" alt="Documentação" /></a>
     <a href="https://zaowuhub.com"><img src="https://img.shields.io/badge/Website-zaowuhub.com-1E90FF?style=for-the-badge" alt="Site zaowuhub.com" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge" alt="License MIT" /></a>
   </p>
@@ -19,6 +19,12 @@
 
 ---
 
+## Visão geral
+
+**BinTimer (Limpeza Agendada da Lixeira)** é um utilitário leve que fica na bandeja do sistema Windows. Ele esvazia a Lixeira automaticamente conforme as regras que você define, limpa quando uma regra é atingida e registra o horário e o volume da limpeza. No dia a dia fica quieto na bandeja: sem anúncios, sem varredura do disco inteiro, sem serviço em segundo plano.
+
+Ele resolve dois incômodos comuns: um é a Lixeira acumulada por tempo demais, com arquivos temporários, instaladores e documentos descartados ocupando silenciosamente o disco C:; o outro é não querer instalar um limpador pesado, residente, com notificações e "otimização profunda", só para esvaziar a Lixeira. O BinTimer foca apenas na Lixeira, as regras são suas e cada limpeza é rastreável.
+
 ## Por que ele existe
 
 A Lixeira do Windows só é esvaziada quando você manda. Aos poucos, dezenas de milhares de arquivos temporários comem o disco C:, e quando você percebe já é tarde demais.
@@ -27,10 +33,13 @@ A maioria dos limpadores instala um serviço, fica residente, varre o disco inte
 
 O BinTimer faz uma coisa só: **vigia a Lixeira, limpa quando uma regra é atingida, registra e volta a ficar quieto na bandeja.**
 
-- Um exe, abre com duplo clique, desinstala apagando o arquivo
-- Quase sem memória ociosa; o conjunto de trabalho é liberado após cada passagem (medido em 0,2 MB)
-- **Sem rede**, exceto a checagem de atualização; verifique com `grep -r "Http\|Socket"`
-- Não lê o conteúdo dos arquivos, só os metadados da própria Lixeira
+- **Três regras independentes**：tamanho ≥ X MB, itens ≥ Y, idade ≥ Z horas; qualquer uma aciona a limpeza
+- **Proteção contra exclusão acidental**：itens excluídos nas últimas N horas são pulados; antes de limpar lê o horário real de exclusão de cada um e mantém intactos os da janela de proteção
+- **Histórico rastreável**：espaço liberado, itens removidos e a regra acionada ficam registrados, com a lista da última limpeza disponível
+- **Portátil e limpo**：um exe, abre com duplo clique, desinstala apagando o arquivo; sem escrita na pasta do programa, sem serviço; config e logs em `%APPDATA%\BinTimer`
+- **Quase sem memória ociosa**：o conjunto de trabalho é liberado após cada passagem (medido em 0,2 MB)
+- **Offline por padrão**：nenhuma rede além da checagem de atualização; verifique com `grep -r "Http\|Socket"`; não lê o conteúdo dos arquivos, só os metadados da Lixeira
+- **Nove idiomas de interface**：chinês, inglês, japonês, coreano, português, espanhol, francês, italiano e russo, com troca em um clique e escolha memorizada
 
 ## Capturas
 
@@ -182,7 +191,7 @@ BinTimer/
 │  ├─ Lang.cs            ; tabela de idiomas (9)
 │  └─ ...
 ├─ assets/               ; recursos estáticos
-├─ docs/                 ; manual detalhado (chinês)
+├─ docs/                 ; índice por idioma + manual detalhado (chinês)
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          ; manifesto de atualização (gerado automaticamente)
 └─ LICENSE

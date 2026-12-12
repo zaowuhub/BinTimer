@@ -4,8 +4,14 @@
 # 做四件事：改版本号 → 编译 → 生成 dist 与 zip → 重写 version.json（含 SHA256）
 param(
     [Parameter(Mandatory = $true)][string]$Version,   # 形如 1.4.0
-    [string]$Notes = ""                                # 更新说明，显示在"发现新版本"弹窗里
+    [string]$Notes = "",                               # 更新说明（不推荐命令行直接传中文，PS5.1 可能乱码）
+    [string]$NotesFile = ""                            # 更新说明的 UTF-8 文本文件，优先于 -Notes
 )
+
+# 优先从 UTF-8 文件读取更新说明，绕开 PowerShell 5.1 命令行参数按 ANSI 解码导致的中文乱码。
+if ($NotesFile -ne "" -and (Test-Path $NotesFile)) {
+    $Notes = [IO.File]::ReadAllText($NotesFile, [Text.Encoding]::UTF8).Trim()
+}
 
 $ErrorActionPreference = "Stop"
 
@@ -86,6 +92,25 @@ $manifest = [ordered]@{
 }
 $json = $manifest | ConvertTo-Json -Depth 5
 [IO.File]::WriteAllText((Join-Path $root "version.json"), $json, (New-Object Text.UTF8Encoding($false)))
+
+# 5. README 里指向具体版本的下载链接跟着滚动，避免下一页变成死链
+foreach ($r in (Get-ChildItem -Path $root -Filter "README*.md")) {
+    $t = [IO.File]::ReadAllText($r.FullName, [Text.Encoding]::UTF8)
+    $n = [Text.RegularExpressions.Regex]::Replace($t, 'BinTimer_v\d+\.\d+\.\d+\.\d+\.zip', ('BinTimer_v' + $ver4 + '.zip'))
+    $n = [Text.RegularExpressions.Regex]::Replace($n, 'releases/download/v[\d\.]+/', ('releases/download/' + $tag + '/'))
+    $n = [Text.RegularExpressions.Regex]::Replace($n, 'BinTimer@v[\d\.]+/', ('BinTimer@' + $tag + '/'))
+    $n = [Text.RegularExpressions.Regex]::Replace($n, 'BinTimer/v\d+\.\d+(\.\d+)?/dist', ('BinTimer/' + $tag + '/dist'))
+    if ($n -ne $t) {
+        [IO.File]::WriteAllText($r.FullName, $n, (New-Object Text.UTF8Encoding($false)))
+        Write-Output ("readme -> " + $r.Name)
+    }
+}
+
+# 6. 自检：清单、dist 镜像、AssemblyInfo、tag 必须对得上
+Write-Output ""
+Write-Output "=== verify ==="
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "verify.ps1") -Tag $tag
+if ($LASTEXITCODE -ne 0) { throw "verify.ps1 failed - do not publish this build" }
 
 Write-Output ""
 Write-Output "=== 发版产物 ==="

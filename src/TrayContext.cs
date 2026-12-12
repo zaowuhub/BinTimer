@@ -298,7 +298,7 @@ namespace BinTimer
             {
                 long size = 0, count = 0;
                 try { RecycleBin.Query(out size, out count); }
-                catch { }
+                catch (Exception ex) { Log.Error(ex); }
 
                 try
                 {
@@ -323,20 +323,17 @@ namespace BinTimer
 
         private bool TriggerSize()
         {
-            return _cfg.RuleSize && _lastSize >= (long)(_cfg.SizeMB * 1024d * 1024d);
+            return Policy.SizeTrigger(_cfg.RuleSize, _lastSize, _cfg.SizeMB);
         }
 
         private bool TriggerCount()
         {
-            return _cfg.RuleCount && _lastCount >= _cfg.Count;
+            return Policy.CountTrigger(_cfg.RuleCount, _lastCount, _cfg.Count);
         }
 
         private bool TriggerTime()
         {
-            if (!_cfg.RuleTime) return false;
-            if (_lastCount <= 0) return false;
-            if (_cfg.LastClean == DateTime.MinValue) return false;
-            return (DateTime.Now - _cfg.LastClean).TotalHours >= _cfg.Hours;
+            return Policy.TimeTrigger(_cfg.RuleTime, _lastCount, _cfg.LastClean, _cfg.Hours, DateTime.Now);
         }
 
         private void OnTick()
@@ -424,6 +421,7 @@ namespace BinTimer
                 }
                 catch (Exception ex)
                 {
+                    Log.Error(ex);
                     if (sysMode) res = CleanResult.ForSystem(false, ex.Message, 0);
                 }
 

@@ -1,13 +1,13 @@
 <div align="center">
   <img src="assets/logo.png" width="86" alt="BinTimer 아이콘" />
 
-  <h1>BinTimer</h1>
+  <h1>BinTimer · 휴지통 예약 청소 도구</h1>
 
   <b>휴지통을 정해진 시점에 자동으로 비우고, 트레이에 조용히 상주합니다.</b>
 
   <p>
     <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-Windows-000000?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" /></a>
-    <a href="docs/使用说明.md"><img src="https://img.shields.io/badge/Docs-매뉴얼-1E90FF?style=for-the-badge" alt="문서" /></a>
+    <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-매뉴얼-1E90FF?style=for-the-badge" alt="문서" /></a>
     <a href="https://zaowuhub.com"><img src="https://img.shields.io/badge/Website-zaowuhub.com-1E90FF?style=for-the-badge" alt="웹사이트 zaowuhub.com" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge" alt="License MIT" /></a>
   </p>
@@ -19,6 +19,12 @@
 
 ---
 
+## 개요
+
+**BinTimer（휴지통 예약 청소 도구）**는 Windows 시스템 트레이에 상주하는 경량 도구입니다. 설정한 규칙에 따라 휴지통을 자동으로 비우고, 조건을 만족하면 정리하며 정리 시각과 용량을 기록합니다. 평소 트레이에서 조용히 대기하며, 광고 팝업, 디스크 전체 스캔, 백그라운드 서비스가 없습니다.
+
+두 가지 흔한 고민을 해결합니다. 하나는 휴지통을 오래 비우지 않아 임시 파일, 설치 패키지, 버린 문서가 쌓이며 C 드라이브를 조용히 차지하는 것이고, 다른 하나는 '휴지통 비우기' 같은 작은 일 때문에 상주하며 알림과 '심층 최적화'를 하는 무거운 정리 소프트웨어를 다시 설치하고 싶지 않다는 것입니다. BinTimer는 휴지통만 감시하고 규칙은 직접 정하며, 정리할 때마다 추적할 수 있습니다.
+
 ## 왜 필요한가
 
 Windows 휴지통은 수동으로 '비우기'를 누르지 않으면 비워지지 않습니다. 수십만 개의 임시 파일이 C 드라이브를 조금씩 잠식하고, 뒤늦게 발견하면 이미 늦습니다.
@@ -27,10 +33,13 @@ Windows 휴지통은 수동으로 '비우기'를 누르지 않으면 비워지�
 
 BinTimer은 한 가지 일만 합니다. **휴지통을 감시하다가 조건에 도달하면 정리하고 기록을 남긴 뒤, 트레이에서 조용히 대기합니다.**
 
-- 단일 exe, 더블 클릭 실행, 파일을 삭제하면 설치 해제
-- 유휴 시 메모리가 거의 없음(점검 후 작업 집합을 해제, 실측 0.2MB까지 절감)
-- **네트워크 불필요**: 업데이트 확인 외에는 요청이 없습니다(`grep -r "Http\|Socket"`로 직접 확인 가능)
-- 파일 본문을 읽지 않고 휴지통 자체의 메타데이터만 읽습니다
+- **세 가지 독립 규칙**：용량 ≥ X MB, 항목 수 ≥ Y 개, 마지막 정리 후 Z 시간, 하나라도 만족하면 발동
+- **실수 삭제 보호**：최근 N 시간 내 삭제한 파일을 자동으로 건너뜀. 정리 전 실제 삭제 시각을 하나씩 읽어 보호 기간 내 항목은 통째로 보존
+- **정리 기록 추적 가능**：해제한 공간, 지운 항목 수, 발동한 규칙을 기록하며 이전 정리 목록도 확인 가능
+- **녹색 휴대용**：하나의 exe, 더블 클릭 실행, 파일 삭제 시 설치 해제. 프로그램 폴더 기록·서비스 설치 없음, 설정과 로그는 `%APPDATA%\BinTimer`
+- **유휴 시 거의 메모리 없음**：점검 후 작업 집합을 해제, 실측 0.2 MB까지 절감
+- **기본 오프라인**：'업데이트 확인' 외 네트워크 요청 없음, `grep -r "Http\|Socket"` 으로 직접 확인 가능. 파일 내용을 읽지 않고 휴지통 메타데이터만 읽음
+- **아홉 가지 인터페이스 언어**：중·영·일·한·포·스·불·이·러 한 번에 전환, 선택 자동 기억
 
 ## 스크린샷
 
@@ -182,7 +191,7 @@ BinTimer/
 │  ├─ Lang.cs            # 9개 언어 UI 문구표
 │  └─ ...
 ├─ assets/               # 정적 자산
-├─ docs/                 # 상세 매뉴얼(중국어)
+├─ docs/                 # 언어별 색인 + 상세 매뉴얼(중국어)
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          # 업데이트 목록(자동 생성)
 └─ LICENSE

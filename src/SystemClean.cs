@@ -111,7 +111,7 @@ namespace BinTimer
             {
                 if (!IsElevated)
                 {
-                    msg = "没有取得管理员权限";
+                    msg = Lang.T("cleanNoAdmin");
                 }
                 else
                 {
@@ -148,7 +148,7 @@ namespace BinTimer
                 {
                     if (p == null)
                     {
-                        message = "无法启动提权进程";
+                        message = Lang.T("cleanStartFail");
                         return false;
                     }
 
@@ -156,7 +156,7 @@ namespace BinTimer
                     {
                         try { p.Kill(); }
                         catch { }
-                        message = "SYSTEM 清理超时";
+                        message = Lang.T("cleanTimeout");
                         return false;
                     }
 
@@ -171,17 +171,18 @@ namespace BinTimer
                     }
 
                     message = ReadLog();
-                    if (string.IsNullOrEmpty(message)) message = "SYSTEM 清理没有成功";
+                    if (string.IsNullOrEmpty(message)) message = Lang.T("cleanFailed");
                     return false;
                 }
             }
             catch (System.ComponentModel.Win32Exception ex)
             {
-                message = ex.NativeErrorCode == 1223 ? "已取消管理员授权（UAC）" : ex.Message;
+                message = ex.NativeErrorCode == 1223 ? Lang.T("cleanUacCancel") : ex.Message;
                 return false;
             }
             catch (Exception ex)
             {
+                Log.Error(ex);
                 message = ex.Message;
                 return false;
             }
@@ -201,8 +202,9 @@ namespace BinTimer
                 try { File.Delete(WorkerPlanPath); }
                 catch { }
             }
-            catch
+            catch (Exception ex)
             {
+                Log.Error(ex);
             }
 
             string outp;
@@ -210,21 +212,22 @@ namespace BinTimer
             {
                 Exec(Schtasks, "/Delete /TN \"" + TaskName + "\" /F", out outp);
 
-                // 计划任务的动作直接是 "exe" --sysclean-worker [小时]（引号转义后由 schtasks 落库），
-                // 不需要中间脚本，避免留下临时文件。
+                // 计划任务的动作直接是 "exe" --sysclean-worker [小时] [语言]（引号转义后由 schtasks 落库），
+                // 不需要中间脚本，避免留下临时文件。语言要显式传：SYSTEM 身份读不到用户的 config.ini。
                 string action = "/TR \"\\\"" + Application.ExecutablePath + "\\\" " + WorkerArg + " " +
-                                keepHours.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "\"";
+                                keepHours.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) +
+                                " " + Lang.Code + "\"";
                 string createArgs = "/Create /TN \"" + TaskName + "\" " + action +
                                     " /SC ONCE /ST 23:59 /RU SYSTEM /RL HIGHEST /F";
                 if (Exec(Schtasks, createArgs, out outp) != 0)
                 {
-                    message = "创建 SYSTEM 任务失败：" + Short(outp);
+                    message = Lang.F("cleanTaskCreateFail", Short(outp));
                     return false;
                 }
 
                 if (Exec(Schtasks, "/Run /TN \"" + TaskName + "\"", out outp) != 0)
                 {
-                    message = "启动 SYSTEM 任务失败：" + Short(outp);
+                    message = Lang.F("cleanTaskRunFail", Short(outp));
                     return false;
                 }
 
@@ -243,7 +246,7 @@ namespace BinTimer
 
                 if (string.IsNullOrEmpty(result))
                 {
-                    message = "SYSTEM 清理没有返回结果（可能被安全软件拦截了计划任务）";
+                    message = Lang.T("cleanNoResult");
                     return false;
                 }
 
@@ -261,15 +264,15 @@ namespace BinTimer
 
                 if (!string.IsNullOrEmpty(blocker))
                 {
-                    message = "SYSTEM 身份删除仍被 " + blocker + " 拒绝";
+                    message = Lang.F("cleanBlockedBy", blocker);
                 }
                 else if (deleted == 0 && denied > 0)
                 {
-                    message = "SYSTEM 身份删除被拒绝（" + denied + " 次）";
+                    message = Lang.F("cleanDenied", denied);
                 }
                 else
                 {
-                    message = "SYSTEM 清理未删掉任何项目";
+                    message = Lang.T("cleanNothing");
                 }
                 if (!string.IsNullOrEmpty(first) && message.Length < 100) message += "：" + first;
                 return false;
@@ -328,7 +331,7 @@ namespace BinTimer
 
         private static string Short(string s)
         {
-            if (string.IsNullOrEmpty(s)) return "未知错误";
+            if (string.IsNullOrEmpty(s)) return Lang.T("errUnknown");
             s = s.Replace("\r", " ").Replace("\n", " ").Trim();
             if (s.Length > 120) s = s.Substring(0, 120);
             return s;

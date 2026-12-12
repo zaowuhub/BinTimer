@@ -1,13 +1,13 @@
 <div align="center">
   <img src="assets/logo.png" width="86" alt="Icône BinTimer" />
 
-  <h1>BinTimer</h1>
+  <h1>BinTimer · Nettoyage planifié de la corbeille</h1>
 
   <b>Vide la Corbeille au moment voulu, discrètement dans la barre des tâches.</b>
 
   <p>
     <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-Windows-000000?style=for-the-badge&logo=windows&logoColor=white" alt="Télécharger pour Windows" /></a>
-    <a href="docs/使用说明.md"><img src="https://img.shields.io/badge/Docs-Manuel-1E90FF?style=for-the-badge" alt="Documentation" /></a>
+    <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-Manuel-1E90FF?style=for-the-badge" alt="Documentation" /></a>
     <a href="https://zaowuhub.com"><img src="https://img.shields.io/badge/Website-zaowuhub.com-1E90FF?style=for-the-badge" alt="Site zaowuhub.com" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge" alt="License MIT" /></a>
   </p>
@@ -19,6 +19,12 @@
 
 ---
 
+## Aperçu
+
+**BinTimer (Nettoyage planifié de la corbeille)** est un utilitaire léger résidant dans la barre des tâches Windows. Il vide automatiquement la corbeille selon vos règles, nettoie dès qu'une règle est atteinte et enregistre l'heure et le volume du nettoyage. Au quotidien il reste discret dans la barre des tâches : sans publicité, sans analyse du disque entier, sans service en arrière-plan.
+
+Il résout deux tracas courants : d'une part la corbeille qui s'entasse avec des fichiers temporaires, des installateurs et des documents jetés qui occupent silencieusement le disque C: ; d'autre part l'envie d'éviter un nettoyeur lourd, résident, avec notifications et « optimisation approfondie », juste pour vider la corbeille. BinTimer ne surveille que la corbeille, les règles sont les vôtres et chaque nettoyage est traçable.
+
 ## Pourquoi il existe
 
 La Corbeille de Windows ne se vide que lorsque vous le demandez. Des dizaines de milliers de fichiers temporaires grignotent peu à peu le disque C:, et quand on s'en rend compte, il est déjà trop tard.
@@ -27,10 +33,13 @@ La plupart des nettoyeurs installent un service, restent résidents, scannent to
 
 BinTimer fait une seule chose : **il surveille la Corbeille, nettoie dès qu'une règle est atteinte, enregistre l'opération, puis reste discret dans la barre des tâches.**
 
-- Un exe, double-clic pour lancer, suppression du fichier = désinstallation
-- Presque aucune mémoire à l'état de repos ; le jeu de travail est libéré après chaque passage (mesuré à 0,2 MB)
-- **Hors ligne**, sauf la vérification de mise à jour ; à vérifier avec `grep -r "Http\|Socket"`
-- Ne lit pas le contenu des fichiers, seulement les métadonnées de la Corbeille
+- **Trois règles indépendantes** : taille ≥ X Mo, éléments ≥ Y, ancienneté ≥ Z heures ; l'une d'elles déclenche le nettoyage
+- **Protection contre la suppression accidentelle** : les éléments supprimés depuis N heures sont ignorés ; avant le nettoyage, l'heure réelle de suppression est lue pour chaque élément et ceux de la période de protection sont conservés entiers
+- **Historique traçable** : espace libéré, éléments supprimés et règle déclenchée sont enregistrés, avec la liste du dernier nettoyage consultable
+- **Portable et léger** : un exe, lancement par double-clic, désinstallation en supprimant le fichier ; aucune écriture dans le dossier programme, aucun service ; config et journaux dans `%APPDATA%\BinTimer`
+- **Quasi aucune mémoire au repos** : le jeu de travail est libéré après chaque passage (mesuré à 0,2 Mo)
+- **Hors ligne par défaut** : aucun réseau hormis la vérification de mise à jour ; à vérifier avec `grep -r "Http\|Socket"` ; ne lit pas le contenu des fichiers, seulement les métadonnées de la corbeille
+- **Neuf langues d'interface** : chinois, anglais, japonais, coréen, portugais, espagnol, français, italien et russe, bascule en un clic et choix mémorisé
 
 ## Captures
 
@@ -182,7 +191,7 @@ BinTimer/
 │  ├─ Lang.cs             ; table des 9 langues
 │  └─ ...
 ├─ assets/               ; ressources statiques
-├─ docs/                 ; manuel détaillé (chinois)
+├─ docs/                 ; index par langue + manuel détaillé (chinois)
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          ; manifeste de mise à jour (généré automatiquement)
 └─ LICENSE

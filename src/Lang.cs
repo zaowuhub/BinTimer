@@ -98,6 +98,38 @@ namespace BinTimer
 
         private static readonly Dictionary<string, string[]> Map = BuildMap();
 
+        /// <summary>文案条数（自检/诊断用）。</summary>
+        public static int Count
+        {
+            get { return Map.Count; }
+        }
+
+        /// <summary>
+        /// 自检：每条文案都必须有 <see cref="Codes"/>.Length 个译文，且不含空串。
+        /// 新增 key 时忘了补语言，构建/单测会直接报出是哪个 key。
+        /// </summary>
+        public static void Validate()
+        {
+            List<string> bad = new List<string>();
+            foreach (KeyValuePair<string, string[]> kv in Map)
+            {
+                string[] v = kv.Value;
+                if (v == null || v.Length != Codes.Length)
+                {
+                    bad.Add(kv.Key + "(count)");
+                    continue;
+                }
+                for (int i = 0; i < v.Length; i++)
+                {
+                    if (string.IsNullOrEmpty(v[i])) { bad.Add(kv.Key + "[" + Codes[i] + "]"); break; }
+                }
+            }
+            if (bad.Count > 0)
+            {
+                throw new InvalidOperationException("Lang: missing translation -> " + string.Join(", ", bad.ToArray()));
+            }
+        }
+
         private static Dictionary<string, string[]> BuildMap()
         {
             Dictionary<string, string[]> m = new Dictionary<string, string[]>(StringComparer.Ordinal);
@@ -403,12 +435,6 @@ namespace BinTimer
                 "被拦截：{0}", "Blocked by {0}", "ブロック：{0}", "차단: {0}", "Bloqueado por {0}",
                 "Bloqueado por {0}", "Bloqué par {0}", "Bloccato da {0}", "Заблокировано: {0}"
             };
-            m["reasonKeep"] = new string[]
-            {
-                "·保留{0}项", "·kept {0}", "·{0}件保護", "·{0}개 보호", "·mantidos {0}",
-                "·conservados {0}", "·conservés {0}", "·mantenuti {0}", "·сохранено {0}"
-            };
-
             // -------- 更新 --------
             m["updBusy"] = new string[]
             {
@@ -504,7 +530,6 @@ namespace BinTimer
             };
 
             // -------- 设置窗口 --------
-            m["setTitle"] = new string[] { "BinTimer", "BinTimer", "BinTimer", "BinTimer", "BinTimer", "BinTimer", "BinTimer", "BinTimer", "BinTimer" };
             m["lnkHistory"] = new string[]
             {
                 "清理记录", "History", "履歴", "기록", "Histórico", "Historial", "Historique", "Cronologia", "История"
@@ -559,7 +584,6 @@ namespace BinTimer
                 "Limpar como administrador", "Limpiar como administrador", "Nettoyer en administrateur",
                 "Pulisci come amministratore", "Очистка от админа"
             };
-            m["hintUac"] = new string[] { "", "", "", "", "", "", "", "", "" };
             m["keepLabel"] = new string[]
             {
                 "保护最近", "Protect last", "最近を保護", "최근 보호", "Proteger últimos", "Proteger últimos",
@@ -607,31 +631,6 @@ namespace BinTimer
                 "回收站  {0} · {1}", "Recycle bin  {0} · {1}", "ごみ箱  {0} · {1}", "휴지통  {0} · {1}",
                 "Lixeira  {0} · {1}", "Papelera  {0} · {1}", "Corbeille  {0} · {1}",
                 "Cestino  {0} · {1}", "Корзина  {0} · {1}"
-            };
-            m["footNever"] = new string[]
-            {
-                "尚未清理", "Never cleaned", "未清掃", "정리한 적 없음", "Nunca limpa", "Nunca limpiada",
-                "Jamais nettoyée", "Mai pulito", "Не очищалась"
-            };
-            m["footLast"] = new string[]
-            {
-                "上次清理 {0}", "Last clean {0}", "前回 {0}", "마지막 정리 {0}", "Última limpeza {0}",
-                "Última limpieza {0}", "Dernier nettoyage {0}", "Ultima pulizia {0}", "Последняя очистка {0}"
-            };
-            m["modeSys"] = new string[]
-            {
-                "管理员模式", "Administrator mode", "管理者モード", "관리자 모드", "Modo administrador",
-                "Modo administrador", "Mode administrateur", "Modalità amministratore", "Режим администратора"
-            };
-            m["modeOn"] = new string[]
-            {
-                "自动清理运行中", "Auto clean running", "自動清掃中", "자동 정리 실행 중", "Limpeza automática ativa",
-                "Limpieza automática activa", "Nettoyage auto actif", "Pulizia automatica attiva", "Автоочистка работает"
-            };
-            m["modeOff"] = new string[]
-            {
-                "自动清理已暂停", "Auto clean paused", "自動清掃停止中", "자동 정리 일시정지", "Limpeza automática pausada",
-                "Limpieza automática en pausa", "Nettoyage auto en pause", "Pulizia automatica in pausa", "Автоочистка на паузе"
             };
             m["msgNeedRule"] = new string[]
             {
@@ -811,13 +810,6 @@ namespace BinTimer
                 "界面语言", "Interface language", "表示言語", "언어", "Idioma da interface",
                 "Idioma de la interfaz", "Langue de l'interface", "Lingua interfaccia", "Язык интерфейса"
             };
-            m["barMinTip"] = new string[]
-            {
-                "最小化到托盘", "Minimize to tray", "トレイに最小化", "트레이로 최소화",
-                "Minimizar para a bandeja", "Minimizar a la bandeja", "Réduire dans la barre des tâches",
-                "Minimizza nel vassoio", "Свернуть в трей"
-            };
-
             // -------- 新增：提示气泡 / 内联文案 --------
             m["tipSystem"] = new string[]
             {
@@ -860,6 +852,425 @@ namespace BinTimer
                 "生成清单失败：", "Could not build the list: ", "リスト作成失敗：", "목록 생성 실패: ",
                 "Falha ao gerar a lista: ", "No se pudo crear la lista: ", "Impossible de générer la liste : ",
                 "Impossibile creare l'elenco: ", "Не удалось создать список: "
+            };
+
+            // -------- 失败路径 / 后台消息（同样走 9 语，避免英文界面突然蹦中文） --------
+            m["errUnknown"] = new string[]
+            {
+                "未知错误", "Unknown error", "不明なエラー", "알 수 없는 오류", "Erro desconhecido",
+                "Error desconocido", "Erreur inconnue", "Errore sconosciuto", "Неизвестная ошибка"
+            };
+            m["cleanNoAdmin"] = new string[]
+            {
+                "没有取得管理员权限", "Administrator rights not granted", "管理者権限を取得できませんでした",
+                "관리자 권한을 얻지 못했습니다", "Permissão de administrador não obtida",
+                "No se obtuvieron permisos de administrador", "Droits d'administrateur non obtenus",
+                "Permessi di amministratore non ottenuti", "Права администратора не получены"
+            };
+            m["cleanStartFail"] = new string[]
+            {
+                "无法启动提权进程", "Could not start the elevated process", "昇格プロセスを開始できません",
+                "권한 상승 프로세스를 시작할 수 없습니다", "Não foi possível iniciar o processo elevado",
+                "No se pudo iniciar el proceso elevado", "Impossible de lancer le processus élevé",
+                "Impossibile avviare il processo elevato", "Не удалось запустить процесс с правами администратора"
+            };
+            m["cleanUacCancel"] = new string[]
+            {
+                "已取消管理员授权（UAC）", "Administrator permission was cancelled (UAC)",
+                "管理者権限の承認がキャンセルされました（UAC）", "관리자 권한 승인이 취소되었습니다(UAC)",
+                "Autorização de administrador cancelada (UAC)", "Permiso de administrador cancelado (UAC)",
+                "Autorisation administrateur annulée (UAC)", "Autorizzazione amministratore annullata (UAC)",
+                "Запрос прав администратора отменён (UAC)"
+            };
+            m["cleanTimeout"] = new string[]
+            {
+                "管理员权限清理超时", "Elevated clean timed out", "管理者権限の清掃がタイムアウトしました",
+                "관리자 권한 정리 시간 초과", "Tempo esgotado na limpeza elevada",
+                "Se agotó el tiempo de la limpieza elevada", "Délai dépassé pour le nettoyage élevé",
+                "Timeout della pulizia elevata", "Истекло время очистки с правами администратора"
+            };
+            m["cleanTaskCreateFail"] = new string[]
+            {
+                "创建管理员任务失败：{0}", "Could not create the elevated task: {0}", "管理者タスクの作成に失敗：{0}",
+                "관리자 작업 생성 실패: {0}", "Falha ao criar a tarefa elevada: {0}",
+                "No se pudo crear la tarea elevada: {0}", "Impossible de créer la tâche élevée : {0}",
+                "Impossibile creare l'attività elevata: {0}", "Не удалось создать задачу с правами администратора: {0}"
+            };
+            m["cleanTaskRunFail"] = new string[]
+            {
+                "启动管理员任务失败：{0}", "Could not start the elevated task: {0}", "管理者タスクの起動に失敗：{0}",
+                "관리자 작업 시작 실패: {0}", "Falha ao iniciar a tarefa elevada: {0}",
+                "No se pudo iniciar la tarea elevada: {0}", "Impossible de démarrer la tâche élevée : {0}",
+                "Impossibile avviare l'attività elevata: {0}", "Не удалось запустить задачу с правами администратора: {0}"
+            };
+            m["cleanNoResult"] = new string[]
+            {
+                "管理员清理没有返回结果（可能被安全软件拦截了计划任务）",
+                "The elevated clean returned no result (a security tool may have blocked the scheduled task)",
+                "管理者清掃の結果が返りません（セキュリティソフトがタスクをブロックした可能性）",
+                "관리자 정리 결과가 없습니다(보안 소프트웨어가 작업을 차단했을 수 있음)",
+                "A limpeza elevada não retornou resultado (um antivírus pode ter bloqueado a tarefa)",
+                "La limpieza elevada no devolvió resultado (un antivirus pudo bloquear la tarea)",
+                "Le nettoyage élevé n'a rien renvoyé (un antivirus a pu bloquer la tâche)",
+                "La pulizia elevata non ha restituito risultati (forse un antivirus ha bloccato l'attività)",
+                "Очистка с правами администратора не вернула результат (возможно, антивирус заблокировал задачу)"
+            };
+            m["cleanBlockedBy"] = new string[]
+            {
+                "管理员身份删除仍被 {0} 拒绝", "Deleting as administrator was still blocked by {0}",
+                "管理者権限でも {0} に拒否されました", "관리자 권한 삭제도 {0} 에서 거부되었습니다",
+                "A exclusão como administrador ainda foi bloqueada por {0}",
+                "El borrado como administrador siguió bloqueado por {0}",
+                "La suppression en administrateur reste bloquée par {0}",
+                "L'eliminazione da amministratore è ancora bloccata da {0}",
+                "Удаление с правами администратора по-прежнему блокирует {0}"
+            };
+            m["cleanDenied"] = new string[]
+            {
+                "管理员身份删除被拒绝（{0} 次）", "Deleting as administrator was denied ({0} times)",
+                "管理者権限の削除が拒否されました（{0} 回）", "관리자 권한 삭제가 거부되었습니다({0}회)",
+                "A exclusão como administrador foi negada ({0} vezes)",
+                "El borrado como administrador fue denegado ({0} veces)",
+                "Suppression en administrateur refusée ({0} fois)",
+                "Eliminazione da amministratore negata ({0} volte)",
+                "В удалении с правами администратора отказано ({0} раз)"
+            };
+            m["cleanNothing"] = new string[]
+            {
+                "管理员清理未删掉任何项目", "The elevated clean deleted nothing",
+                "管理者清掃では何も削除できませんでした", "관리자 정리에서 아무것도 삭제하지 못했습니다",
+                "A limpeza elevada não excluiu nada", "La limpieza elevada no borró nada",
+                "Le nettoyage élevé n'a rien supprimé", "La pulizia elevata non ha eliminato nulla",
+                "Очистка с правами администратора ничего не удалила"
+            };
+            m["cleanFailed"] = new string[]
+            {
+                "管理员清理没有成功", "The elevated clean failed", "管理者清掃は成功しませんでした",
+                "관리자 정리가 실패했습니다", "A limpeza elevada falhou", "La limpieza elevada falló",
+                "Le nettoyage élevé a échoué", "La pulizia elevata non è riuscita",
+                "Очистка с правами администратора не удалась"
+            };
+
+            // -------- 在线更新：失败原因 --------
+            m["upCheckFail"] = new string[]
+            {
+                "检查更新失败（网络不通或地址失效）。", "Update check failed (no network or dead address).",
+                "更新確認に失敗しました（ネットワーク不通またはアドレス無効）。",
+                "업데이트 확인 실패(네트워크 불통 또는 주소 만료).",
+                "Falha ao verificar atualizações (sem rede ou endereço inválido).",
+                "No se pudo comprobar si hay actualizaciones (sin red o dirección inválida).",
+                "Échec de la vérification des mises à jour (réseau coupé ou adresse invalide).",
+                "Controllo aggiornamenti non riuscito (rete assente o indirizzo non valido).",
+                "Не удалось проверить обновления (нет сети или адрес недоступен)."
+            };
+            m["upBadVersion"] = new string[]
+            {
+                "版本信息格式不对：version = {0}", "Malformed version info: version = {0}",
+                "バージョン情報の形式が不正：version = {0}", "버전 정보 형식이 잘못되었습니다: version = {0}",
+                "Informação de versão inválida: version = {0}", "Información de versión incorrecta: version = {0}",
+                "Informations de version invalides : version = {0}", "Informazioni di versione non valide: version = {0}",
+                "Неверный формат сведений о версии: version = {0}"
+            };
+            m["upNoUrls"] = new string[]
+            {
+                "版本信息里没有下载地址（urls）。", "The version info has no download URLs (urls).",
+                "バージョン情報にダウンロード先（urls）がありません。",
+                "버전 정보에 다운로드 주소(urls)가 없습니다.",
+                "A informação de versão não tem endereços de download (urls).",
+                "La información de versión no tiene direcciones de descarga (urls).",
+                "Les informations de version n'ont aucune adresse de téléchargement (urls).",
+                "Le informazioni di versione non contengono URL di download (urls).",
+                "В сведениях о версии нет адресов загрузки (urls)."
+            };
+            m["upDownloadFail"] = new string[]
+            {
+                "下载失败，已尝试 {0} 个地址：", "Download failed after trying {0} address(es):",
+                "ダウンロード失敗（{0} 件のアドレスを試行）：", "다운로드 실패({0}개 주소 시도):",
+                "Falha no download após tentar {0} endereço(s):", "Error de descarga tras probar {0} dirección(es):",
+                "Échec du téléchargement après {0} adresse(s) :", "Download non riuscito dopo {0} indirizzi:",
+                "Не удалось скачать после {0} адрес(ов):"
+            };
+            m["upBroken"] = new string[]
+            {
+                "文件不完整（{0} 字节）", "incomplete file ({0} bytes)", "ファイルが不完全（{0} バイト）",
+                "파일이 불완전함({0} 바이트)", "arquivo incompleto ({0} bytes)", "archivo incompleto ({0} bytes)",
+                "fichier incomplet ({0} octets)", "file incompleto ({0} byte)", "файл неполный ({0} байт)"
+            };
+            m["upSizeMismatch"] = new string[]
+            {
+                "文件大小不一致（清单 {0}，实际 {1} 字节）", "size mismatch (manifest {0}, got {1} bytes)",
+                "サイズ不一致（マニフェスト {0}、実際 {1} バイト）", "크기 불일치(목록 {0}, 실제 {1} 바이트)",
+                "tamanho divergente (lista {0}, recebido {1} bytes)", "tamaño distinto (lista {0}, recibido {1} bytes)",
+                "taille différente (manifeste {0}, reçu {1} octets)", "dimensione diversa (manifesto {0}, ricevuti {1} byte)",
+                "размер не совпадает (в манифесте {0}, получено {1} байт)"
+            };
+            m["upShaMismatch"] = new string[]
+            {
+                "SHA256 不一致", "SHA256 mismatch", "SHA256 が一致しません", "SHA256 불일치",
+                "SHA256 divergente", "SHA256 no coincide", "SHA256 différent", "SHA256 diverso",
+                "SHA256 не совпадает"
+            };
+            m["upTooLarge"] = new string[]
+            {
+                "响应过大", "response too large", "応答が大きすぎます", "응답이 너무 큽니다",
+                "resposta muito grande", "respuesta demasiado grande", "réponse trop volumineuse",
+                "risposta troppo grande", "слишком большой ответ"
+            };
+            m["upNoWriteSaved"] = new string[]
+            {
+                "当前目录没有写入权限（多半在 Program Files 下）。\r\n\r\n新版已另存到桌面：\r\n{0}\r\n\r\n手动替换同名文件即可。",
+                "This folder is not writable (probably under Program Files).\r\n\r\nThe new version was saved to your desktop:\r\n{0}\r\n\r\nReplace the file with the same name manually.",
+                "このフォルダに書き込み権限がありません（多くの場合 Program Files 配下）。\r\n\r\n新しいバージョンはデスクトップに保存しました：\r\n{0}\r\n\r\n同名ファイルを手動で置き換えてください。",
+                "이 폴더에 쓰기 권한이 없습니다(대개 Program Files 아래).\r\n\r\n새 버전을 바탕 화면에 저장했습니다:\r\n{0}\r\n\r\n같은 이름의 파일을 직접 바꿔 주세요.",
+                "Esta pasta não tem permissão de escrita (provavelmente em Program Files).\r\n\r\nA nova versão foi salva na área de trabalho:\r\n{0}\r\n\r\nSubstitua o arquivo de mesmo nome manualmente.",
+                "Esta carpeta no tiene permiso de escritura (probablemente en Program Files).\r\n\r\nLa nueva versión se guardó en el escritorio:\r\n{0}\r\n\r\nSustituya el archivo del mismo nombre a mano.",
+                "Ce dossier n'est pas accessible en écriture (souvent sous Program Files).\r\n\r\nLa nouvelle version a été enregistrée sur le bureau :\r\n{0}\r\n\r\nRemplacez le fichier du même nom manuellement.",
+                "Questa cartella non è scrivibile (di solito sotto Program Files).\r\n\r\nLa nuova versione è stata salvata sul desktop:\r\n{0}\r\n\r\nSostituisci manualmente il file con lo stesso nome.",
+                "Нет прав на запись в эту папку (обычно это Program Files).\r\n\r\nНовая версия сохранена на рабочий стол:\r\n{0}\r\n\r\nЗамените одноимённый файл вручную."
+            };
+            m["upNoWriteFail"] = new string[]
+            {
+                "当前目录没有写入权限，另存到桌面也失败了：{0}",
+                "This folder is not writable and saving to the desktop also failed: {0}",
+                "書き込み権限がなく、デスクトップへの保存も失敗しました：{0}",
+                "쓰기 권한이 없고 바탕 화면 저장도 실패했습니다: {0}",
+                "Sem permissão de escrita e falha ao salvar na área de trabalho: {0}",
+                "Sin permiso de escritura y también falló el guardado en el escritorio: {0}",
+                "Dossier non accessible en écriture et échec de l'enregistrement sur le bureau : {0}",
+                "Cartella non scrivibile e salvataggio sul desktop non riuscito: {0}",
+                "Нет прав на запись, и сохранить на рабочий стол тоже не удалось: {0}"
+            };
+            m["upScriptFail"] = new string[]
+            {
+                "启动更新脚本失败：{0}", "Could not start the update script: {0}", "更新スクリプトの起動に失敗：{0}",
+                "업데이트 스크립트 시작 실패: {0}", "Falha ao iniciar o script de atualização: {0}",
+                "No se pudo iniciar el script de actualización: {0}", "Impossible de lancer le script de mise à jour : {0}",
+                "Impossibile avviare lo script di aggiornamento: {0}", "Не удалось запустить скрипт обновления: {0}"
+            };
+            m["valEmpty"] = new string[]
+            {
+                "（空）", "(empty)", "（空）", "(비어 있음)", "(vazio)", "(vacío)", "(vide)", "(vuoto)", "(пусто)"
+            };
+
+            // -------- 文本清单（托盘“查看清单”/ 试运行） --------
+            m["planDry"] = new string[]
+            {
+                "BinTimer 试运行清单（未删除任何文件）", "BinTimer dry run — nothing was deleted",
+                "BinTimer 試運転リスト（ファイルは削除していません）", "BinTimer 시험 실행 목록(아무것도 삭제하지 않음)",
+                "BinTimer — simulação (nada foi excluído)", "BinTimer — simulación (no se borró nada)",
+                "BinTimer — essai à blanc (aucune suppression)", "BinTimer — prova (nessun file eliminato)",
+                "BinTimer — пробный прогон (ничего не удалено)"
+            };
+            m["planClean"] = new string[]
+            {
+                "BinTimer 清理清单", "BinTimer clean list", "BinTimer 清掃リスト", "BinTimer 정리 목록",
+                "BinTimer — lista de limpeza", "BinTimer — lista de limpieza", "BinTimer — liste de nettoyage",
+                "BinTimer — elenco di pulizia", "BinTimer — список очистки"
+            };
+            m["planTime"] = new string[]
+            {
+                "时间：{0}", "Time: {0}", "日時：{0}", "시간: {0}", "Hora: {0}", "Hora: {0}",
+                "Date : {0}", "Ora: {0}", "Время: {0}"
+            };
+            m["planHead"] = new string[]
+            {
+                "可清理：{0}  共 {1} 项", "Reclaimable: {0}  ·  {1} items", "削除可能：{0}　計 {1} 件",
+                "정리 가능: {0}  총 {1}개", "Liberável: {0}  ·  {1} itens", "Recuperable: {0}  ·  {1} elementos",
+                "Récupérable : {0}  ·  {1} éléments", "Recuperabile: {0}  ·  {1} elementi",
+                "Можно освободить: {0}  ·  элементов: {1}"
+            };
+            m["planKept"] = new string[]
+            {
+                "　保留 {0} 项（最近 {1} 小时内删除）", "  ·  kept {0} (deleted in the last {1} h)",
+                "　{0} 件を保持（直近 {1} 時間以内に削除）", "  ·  {0}개 보존(최근 {1}시간 내 삭제)",
+                "  ·  {0} mantidos (excluídos nas últimas {1} h)", "  ·  {0} conservados (borrados en las últimas {1} h)",
+                "  ·  {0} conservés (supprimés dans les {1} dernières h)",
+                "  ·  {0} conservati (eliminati nelle ultime {1} h)",
+                "  ·  сохранено {0} (удалены за последние {1} ч)"
+            };
+            m["planUnknown"] = new string[]
+            {
+                "　{0} 项缺少删除时间记录（半删残留）", "  ·  {0} without a delete-time record (half-deleted leftovers)",
+                "　{0} 件は削除日時の記録なし（半削除の残骸）", "  ·  {0}개는 삭제 시간 기록 없음(반쯤 삭제된 잔여물)",
+                "  ·  {0} sem registro de data de exclusão (restos de exclusão parcial)",
+                "  ·  {0} sin registro de fecha de borrado (restos de borrado parcial)",
+                "  ·  {0} sans date de suppression (résidus de suppression partielle)",
+                "  ·  {0} senza data di eliminazione (residui di eliminazione parziale)",
+                "  ·  {0} без даты удаления (остатки частичного удаления)"
+            };
+            m["planEmpty"] = new string[]
+            {
+                "（没有需要清理的项目）", "(nothing to clean)", "（清掃が必要な項目はありません）",
+                "（정리할 항목이 없습니다）", "(nada para limpar)", "(nada que limpiar)",
+                "(rien à nettoyer)", "(niente da pulire)", "(нечего очищать)"
+            };
+            m["planMore"] = new string[]
+            {
+                "…… 另有 {0} 项未列出", "… {0} more not listed", "…… ほか {0} 件は未表示",
+                "…… 그 외 {0}개는 표시하지 않음", "… mais {0} não listados", "… otros {0} sin listar",
+                "… {0} autres non listés", "… altri {0} non elencati", "… ещё {0} не показаны"
+            };
+
+            // -------- 安全软件名称（拦截提示里用） --------
+            m["av360"] = new string[]
+            {
+                "360 安全卫士", "360 Total Security", "360 セキュリティ", "360 세이프티",
+                "360 Total Security", "360 Total Security", "360 Total Security", "360 Total Security",
+                "360 Total Security"
+            };
+            m["avTencent"] = new string[]
+            {
+                "腾讯电脑管家", "Tencent PC Manager", "Tencent PC Manager", "Tencent PC Manager",
+                "Tencent PC Manager", "Tencent PC Manager", "Tencent PC Manager", "Tencent PC Manager",
+                "Tencent PC Manager"
+            };
+            m["avHuorong"] = new string[]
+            {
+                "火绒安全", "Huorong Security", "Huorong Security", "Huorong Security",
+                "Huorong Security", "Huorong Security", "Huorong Security", "Huorong Security",
+                "Huorong Security"
+            };
+            m["avKingsoft"] = new string[]
+            {
+                "金山毒霸", "Kingsoft Antivirus", "Kingsoft Antivirus", "Kingsoft Antivirus",
+                "Kingsoft Antivirus", "Kingsoft Antivirus", "Kingsoft Antivirus", "Kingsoft Antivirus",
+                "Kingsoft Antivirus"
+            };
+
+            // -------- 命令行自检 / 静默更新日志 --------
+            m["chkTitle"] = new string[]
+            {
+                "BinTimer 当前版本: {0}", "BinTimer current version: {0}", "BinTimer 現在のバージョン: {0}",
+                "BinTimer 현재 버전: {0}", "BinTimer versão atual: {0}", "BinTimer versión actual: {0}",
+                "BinTimer version actuelle : {0}", "BinTimer versione attuale: {0}", "BinTimer текущая версия: {0}"
+            };
+            m["chkTime"] = new string[]
+            {
+                "时间: {0}", "Time: {0}", "日時: {0}", "시간: {0}", "Hora: {0}", "Hora: {0}",
+                "Date : {0}", "Ora: {0}", "Время: {0}"
+            };
+            m["chkLatest"] = new string[]
+            {
+                "最新版本: {0}", "Latest version: {0}", "最新バージョン: {0}", "최신 버전: {0}",
+                "Versão mais recente: {0}", "Última versión: {0}", "Dernière version : {0}",
+                "Ultima versione: {0}", "Последняя версия: {0}"
+            };
+            m["chkSize"] = new string[]
+            {
+                "大小: {0} 字节", "Size: {0} bytes", "サイズ: {0} バイト", "크기: {0} 바이트",
+                "Tamanho: {0} bytes", "Tamaño: {0} bytes", "Taille : {0} octets", "Dimensione: {0} byte",
+                "Размер: {0} байт"
+            };
+            m["chkUrls"] = new string[]
+            {
+                "下载源: {0}", "Download sources: {0}", "ダウンロード元: {0}", "다운로드 소스: {0}",
+                "Fontes de download: {0}", "Orígenes de descarga: {0}", "Sources de téléchargement : {0}",
+                "Sorgenti di download: {0}", "Источники загрузки: {0}"
+            };
+            m["chkManifest"] = new string[]
+            {
+                "清单源: {0}", "Manifest: {0}", "マニフェスト: {0}", "매니페스트: {0}",
+                "Manifesto: {0}", "Manifiesto: {0}", "Manifeste : {0}", "Manifesto: {0}", "Манифест: {0}"
+            };
+            m["chkResult"] = new string[]
+            {
+                "结论: {0}", "Result: {0}", "結果: {0}", "결과: {0}", "Resultado: {0}", "Resultado: {0}",
+                "Résultat : {0}", "Esito: {0}", "Итог: {0}"
+            };
+            m["chkHasUpdate"] = new string[]
+            {
+                "有新版本", "update available", "新しいバージョンあり", "새 버전 있음",
+                "há nova versão", "hay nueva versión", "mise à jour disponible", "aggiornamento disponibile",
+                "доступно обновление"
+            };
+            m["chkUpToDate"] = new string[]
+            {
+                "已是最新", "up to date", "最新です", "최신 상태", "já está atualizado", "ya está al día",
+                "à jour", "già aggiornato", "обновлений нет"
+            };
+            m["chkFailed"] = new string[]
+            {
+                "检查失败", "check failed", "確認失敗", "확인 실패", "falha na verificação",
+                "fallo en la comprobación", "échec de la vérification", "controllo non riuscito",
+                "проверка не удалась"
+            };
+            m["updHead"] = new string[]
+            {
+                "BinTimer 静默更新 {0}", "BinTimer silent update {0}", "BinTimer サイレント更新 {0}",
+                "BinTimer 자동 업데이트 {0}", "BinTimer atualização silenciosa {0}",
+                "BinTimer actualización silenciosa {0}", "BinTimer mise à jour silencieuse {0}",
+                "BinTimer aggiornamento silenzioso {0}", "BinTimer тихое обновление {0}"
+            };
+            m["updCurrent"] = new string[]
+            {
+                "当前版本: {0}", "Current version: {0}", "現在のバージョン: {0}", "현재 버전: {0}",
+                "Versão atual: {0}", "Versión actual: {0}", "Version actuelle : {0}", "Versione attuale: {0}",
+                "Текущая версия: {0}"
+            };
+            m["updFailed"] = new string[]
+            {
+                "检查失败: {0}", "Check failed: {0}", "確認失敗: {0}", "확인 실패: {0}",
+                "Falha na verificação: {0}", "Fallo en la comprobación: {0}", "Échec de la vérification : {0}",
+                "Controllo non riuscito: {0}", "Проверка не удалась: {0}"
+            };
+            m["updLatest"] = new string[]
+            {
+                "已是最新版本（远端 {0}）。", "Already up to date (remote {0}).", "最新バージョンです（リモート {0}）。",
+                "이미 최신 버전입니다(원격 {0}).", "Já está atualizado (remoto {0}).",
+                "Ya está al día (remoto {0}).", "Déjà à jour (distant {0}).",
+                "Già aggiornato (remoto {0}).", "Уже последняя версия (удалённо {0})."
+            };
+            m["updFound"] = new string[]
+            {
+                "发现新版本: {0}", "New version found: {0}", "新しいバージョンを検出: {0}", "새 버전 발견: {0}",
+                "Nova versão encontrada: {0}", "Nueva versión encontrada: {0}", "Nouvelle version trouvée : {0}",
+                "Nuova versione trovata: {0}", "Найдена новая версия: {0}"
+            };
+            m["updDownloadFail"] = new string[]
+            {
+                "下载失败: {0}", "Download failed: {0}", "ダウンロード失敗: {0}", "다운로드 실패: {0}",
+                "Falha no download: {0}", "Error de descarga: {0}", "Échec du téléchargement : {0}",
+                "Download non riuscito: {0}", "Не удалось скачать: {0}"
+            };
+            m["updDownloaded"] = new string[]
+            {
+                "下载完成: {0}", "Downloaded: {0}", "ダウンロード完了: {0}", "다운로드 완료: {0}",
+                "Download concluído: {0}", "Descarga completada: {0}", "Téléchargement terminé : {0}",
+                "Download completato: {0}", "Загрузка завершена: {0}"
+            };
+            m["updApplyOk"] = new string[]
+            {
+                "已启动替换脚本，准备重启。", "Replace script started; restarting.", "置換スクリプトを起動しました。再起動します。",
+                "교체 스크립트를 시작했습니다. 다시 시작합니다.", "Script de substituição iniciado; reiniciando.",
+                "Script de reemplazo iniciado; reiniciando.", "Script de remplacement lancé ; redémarrage.",
+                "Script di sostituzione avviato; riavvio.", "Скрипт замены запущен, перезапуск."
+            };
+            m["updApplyFail"] = new string[]
+            {
+                "替换失败: {0}", "Replace failed: {0}", "置換失敗: {0}", "교체 실패: {0}",
+                "Falha na substituição: {0}", "Fallo al reemplazar: {0}", "Échec du remplacement : {0}",
+                "Sostituzione non riuscita: {0}", "Не удалось заменить: {0}"
+            };
+            m["nameUnknown"] = new string[]
+            {
+                "（名称未知）", "(name unknown)", "（名前不明）", "(이름 알 수 없음)", "(nome desconhecido)",
+                "(nombre desconocido)", "(nom inconnu)", "(nome sconosciuto)", "(имя неизвестно)"
+            };
+            m["noDeleteTime"] = new string[]
+            {
+                "〔无删除时间记录〕", "[no delete-time record]", "〔削除日時の記録なし〕", "〔삭제 시간 기록 없음〕",
+                "[sem registro de data de exclusão]", "[sin registro de fecha de borrado]",
+                "[sans date de suppression]", "[nessuna data di eliminazione]", "[нет даты удаления]"
+            };
+            m["cfgHeader"] = new string[]
+            {
+                "BinTimer 配置文件，保存后立即生效", "BinTimer config file - changes apply immediately after saving",
+                "BinTimer 設定ファイル（保存後すぐ反映）", "BinTimer 설정 파일(저장 후 즉시 적용)",
+                "Arquivo de configuração do BinTimer - aplica ao salvar",
+                "Archivo de configuración de BinTimer - se aplica al guardar",
+                "Fichier de configuration BinTimer - appliqué dès l'enregistrement",
+                "File di configurazione di BinTimer - applicato al salvataggio",
+                "Файл настроек BinTimer - применяется сразу после сохранения"
             };
 
             return m;

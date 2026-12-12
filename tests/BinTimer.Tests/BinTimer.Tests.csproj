@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>BinTimer.Tests</RootNamespace>
+    <AssemblyName>BinTimer.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <!-- 纯策略类不依赖 WinForms / 文件系统，直接链接进测试程序集 -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Policy.cs" Link="Policy.cs" />
+    <Compile Include="..\..\src\Lang.cs" Link="Lang.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+</Project>

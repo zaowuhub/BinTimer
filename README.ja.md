@@ -1,13 +1,13 @@
 <div align="center">
   <img src="assets/logo.png" width="86" alt="BinTimer アイコン" />
 
-  <h1>BinTimer</h1>
+  <h1>BinTimer · ごみ箱定期清掃ツール</h1>
 
   <b>ごみ箱を決めたタイミングで自動的に空にし、トレイに静かに常駐します。</b>
 
   <p>
     <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-Windows-000000?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" /></a>
-    <a href="docs/使用说明.md"><img src="https://img.shields.io/badge/Docs-マニュアル-1E90FF?style=for-the-badge" alt="ドキュメント" /></a>
+    <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-マニュアル-1E90FF?style=for-the-badge" alt="ドキュメント" /></a>
     <a href="https://zaowuhub.com"><img src="https://img.shields.io/badge/Website-zaowuhub.com-1E90FF?style=for-the-badge" alt="サイト zaowuhub.com" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge" alt="License MIT" /></a>
   </p>
@@ -19,6 +19,12 @@
 
 ---
 
+## 概要
+
+**BinTimer（ごみ箱定期清掃ツール）** は Windows システムトレイに常駐する軽量ツールです。設定したルールに従ってごみ箱を自動で空にし、条件に達すると清掃して、清掃時刻と容量を記録します。普段はトレイで静かに待機し、広告のポップアップ、ディスク全体のスキャン、バックグラウンドサービスはありません。
+
+二つのよくある悩みを解決します。一つは、ごみ箱を長く空にせず、一時ファイルやインストーラー、不要な書類が溜まって C ドライブを知らずに圧迫すること。もう一つは、「ごみ箱を空にする」というちょっとした作業のために、常駐して通知や「深度最適化」を行う重いクリーナーを入れたくないこと。BinTimer はごみ箱だけを見守り、ルールは自分で決め、清掃のたびに追跡できます。
+
 ## なぜ必要か
 
 Windows のごみ箱は、手動で「空にする」を押さない限り空になりません。何万もの一時ファイルが C ドライブを少しずつ食い、気づいたときには手遅れです。
@@ -27,10 +33,13 @@ Windows のごみ箱は、手動で「空にする」を押さない限り空に
 
 BinTimer は一つだけを行います：**ごみ箱を監視し、条件に達したら清掃し、記録を残して、またトレイで静かに待機します。**
 
-- 単一 exe、ダブルクリックで実行、削除すればアンインストール
-- 待機中のメモリはごくわずか（巡視後にワーキングセットを解放、実測 0.2 MB まで低下）
-- **通信しない**：更新チェック以外のネットワーク要求はありません（`grep -r "Http\|Socket"` で確認可）
-- ファイル本体は読まず、ごみ箱のメタデータだけを読みます
+- **三本の独立したルール**：容量 ≥ X MB、項目数 ≥ Y 件、前回清掃から Z 時間、いずれかを満たすと発動
+- **誤削除保護**：最近 N 時間以内に削除した項目は自動でスキップ。清掃前に実削除時刻を一つずつ読み、保護期内は全体を保留
+- **清掃記録を追跡可能**：解放した容量、清掃した項目数、発動したルールを記録し、前回の清掃リストも確認できます
+- **ポータブル緑色ソフト**：単一 exe、ダブルクリックで実行、ファイルを削除すればアンインストール。プログラムフォルダへの書き込み・サービス登録はなく、設定とログは `%APPDATA%\BinTimer` に保存
+- **待機中のメモリはごくわずか**：巡視後にワーキングセットを解放、実測 0.2 MB まで低下
+- **既定でオフライン**：「更新チェック」以外のネットワーク要求はなく、`grep -r "Http\|Socket"` で確認可能。ファイル本体は読まず、ごみ箱のメタデータだけを読みます
+- **九種類の界面言語**：中・英・日・韓・葡・西・仏・伊・露をワンクリックで切替、選択は自動で記憶
 
 ## スクリーンショット
 
@@ -182,7 +191,7 @@ BinTimer/
 │  ├─ Lang.cs            # 9 言語 UI 文字列テーブル
 │  └─ ...
 ├─ assets/               # 静的リソース
-├─ docs/                 # 詳細マニュアル（中国語）
+├─ docs/                 # 言語別インデックス + 詳細マニュアル（中国語）
 ├─ build.ps1 / release.ps1 / make-icons.ps1
 ├─ version.json          # 更新マニフェスト（自動生成）
 └─ LICENSE

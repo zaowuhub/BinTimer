@@ -12,14 +12,19 @@ namespace BinTimer
         [STAThread]
         private static void Main(string[] args)
         {
+            // 命令行模式（--dry-run/--update-check/--sysclean 等）不走托盘，必须先把语言准备好，
+            // 否则清单、错误弹窗会固定成中文。
+            Lang.Set(Config.Load().Language);
+
             // 下列模式都必须在单实例互斥体之前处理，否则会被主实例挡住。
             if (args != null && args.Length > 0)
             {
                 double keep = ArgHours(args, 1);
 
-                // 计划任务以 SYSTEM 身份拉起，真正执行删除
+                // 计划任务以 SYSTEM 身份拉起，真正执行删除；第 3 个参数是界面语言（SYSTEM 读不到用户配置）
                 if (string.Equals(args[0], SystemClean.WorkerArg, StringComparison.OrdinalIgnoreCase))
                 {
+                    if (args.Length > 2) Lang.Set(args[2]);
                     Environment.ExitCode = SystemClean.RunWorker(keep);
                     return;
                 }
@@ -96,20 +101,20 @@ namespace BinTimer
             }
 
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
-            sb.AppendLine("BinTimer 当前版本: " + Updater.CurrentText);
-            sb.AppendLine("时间: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            sb.AppendLine(Lang.F("chkTitle", Updater.CurrentText));
+            sb.AppendLine(Lang.F("chkTime", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")));
             if (probe != null)
             {
-                sb.AppendLine("最新版本: " + Updater.Short(probe.Info.Version));
-                sb.AppendLine("大小: " + probe.Info.Size + " 字节");
+                sb.AppendLine(Lang.F("chkLatest", Updater.Short(probe.Info.Version)));
+                sb.AppendLine(Lang.F("chkSize", probe.Info.Size));
                 sb.AppendLine("SHA256: " + probe.Info.Sha256);
-                sb.AppendLine("下载源: " + string.Join(" | ", probe.Info.Urls));
-                sb.AppendLine("清单源: " + probe.ManifestUrl);
-                sb.AppendLine("结论: " + (probe.HasUpdate ? "有新版本" : "已是最新"));
+                sb.AppendLine(Lang.F("chkUrls", string.Join(" | ", probe.Info.Urls)));
+                sb.AppendLine(Lang.F("chkManifest", probe.ManifestUrl));
+                sb.AppendLine(Lang.F("chkResult", Lang.T(probe.HasUpdate ? "chkHasUpdate" : "chkUpToDate")));
             }
             else
             {
-                sb.AppendLine("结论: 检查失败");
+                sb.AppendLine(Lang.F("chkResult", Lang.T("chkFailed")));
                 sb.AppendLine(err);
             }
 
@@ -132,8 +137,8 @@ namespace BinTimer
         private static int RunUpdateApply()
         {
             System.Text.StringBuilder log = new System.Text.StringBuilder();
-            log.AppendLine("BinTimer 静默更新 " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-            log.AppendLine("当前版本: " + Updater.CurrentText);
+            log.AppendLine(Lang.F("updHead", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")));
+            log.AppendLine(Lang.F("updCurrent", Updater.CurrentText));
 
             string err = null;
             UpdateProbe probe = null;
@@ -143,17 +148,17 @@ namespace BinTimer
             int code;
             if (probe == null)
             {
-                log.AppendLine("检查失败: " + err);
+                log.AppendLine(Lang.F("updFailed", err));
                 code = 1;
             }
             else if (!probe.HasUpdate)
             {
-                log.AppendLine("已是最新版本（远端 " + Updater.Short(probe.Info.Version) + "）。");
+                log.AppendLine(Lang.F("updLatest", Updater.Short(probe.Info.Version)));
                 code = 0;
             }
             else
             {
-                log.AppendLine("发现新版本: " + Updater.Short(probe.Info.Version));
+                log.AppendLine(Lang.F("updFound", Updater.Short(probe.Info.Version)));
                 string file = null;
                 bool ok = false;
                 try { ok = Updater.Download(probe.Info, out file, out err); }
@@ -161,15 +166,15 @@ namespace BinTimer
 
                 if (!ok)
                 {
-                    log.AppendLine("下载失败: " + err);
+                    log.AppendLine(Lang.F("updDownloadFail", err));
                     code = 1;
                 }
                 else
                 {
-                    log.AppendLine("下载完成: " + file);
+                    log.AppendLine(Lang.F("updDownloaded", file));
                     string aerr;
                     bool applied = Updater.Apply(file, out aerr);
-                    log.AppendLine(applied ? "已启动替换脚本，准备重启。" : "替换失败: " + aerr);
+                    log.AppendLine(applied ? Lang.T("updApplyOk") : Lang.F("updApplyFail", aerr));
                     code = applied ? 0 : 1;
                 }
             }
