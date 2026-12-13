@@ -78,7 +78,7 @@ BinTimer fa una sola cosa: **sorveglia il Cestino, pulisce quando una regola è 
 
 Quando c'è una versione nuova, clic destro sull'icona → **Controlla aggiornamenti…** per aggiornare in un clic.
 
-Requisiti: Windows 10 / 11 (8.1 funziona; Win7 richiede .NET Framework 4.x). Nessun SDK .NET, nessun installer, nessuna scrittura nel registro.
+Requisiti: Windows 10 / 11 (8.1 funziona; Win7 richiede .NET Framework 4.x). Nessun SDK .NET, nessun installer; la funzione principale non scrive nel registro (solo l'opzionale "Avvia con Windows" scrive la chiave `Run`, oppure usa l'attività `BinTimerStartup` quando "Pulisci come amministratore" è attivo).
 
 ## Compilare dal codice
 
@@ -248,7 +248,7 @@ No. Legge solo i metadati della cartella del Cestino (orario di eliminazione, pe
 Tre cause comuni: permesso negato, file in uso, blocco antivirus. L'app indica quale e fornisce la soluzione. Senza progressi si mette in pausa invece di girare a vuoto.
 
 **Devo riconfigurare dopo aver spostato l'exe?**
-La config vive in `%APPDATA%\BinTimer` e segue l'utente; spostare l'exe non ha effetti. Anche l'avvio con Windows resta: al successivo avvio l'app nota che il registro punta al vecchio percorso e lo riscrive sull'exe attuale (una riga `autostart path repaired` in `debug.log`).
+La config vive in `%APPDATA%\BinTimer` e segue l'utente; spostare l'exe non ha effetti. Anche l'avvio con Windows resta, e ha due forme: per impostazione predefinita scrive la chiave `Run` del registro; se «Pulisci come amministratore» è attivo, passa a un'attività pianificata attivata all'accesso (`BinTimerStartup`, eseguita con privilegi massimi), così il processo avviato all'accesso è già amministratore e la pulizia automatica non deve mai mostrare un prompt UAC. In entrambi i casi, se il percorso salvato è obsoleto, l'avvio successivo lo riscrive sull'exe attuale (una riga `autostart path repaired` o `autostart migrated to scheduled task` in `debug.log`).
 
 **Windows dice "autore sconosciuto" / SmartScreen blocca: è pericoloso?**
 No. È un progetto open source individuale senza certificato di firma del codice (non ha senso far pagare questo costo a chi usa uno strumento gratuito), e Windows mostra l'avviso per qualsiasi exe non firmato. Per verificare, confronta lo `sha256` della pagina [Releases](../../releases/latest) o del [`version.json`](version.json) nella radice con:

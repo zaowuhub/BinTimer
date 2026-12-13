@@ -400,9 +400,15 @@ namespace BinTimer
             _cfg.KeepHours = (int)_numKeep.Value;
             _cfg.Language = Lang.Code;
 
-            if (_cbStartup.Checked != AutoStart.IsEnabled())
+            // 勾了“以管理员身份清理”就必须用最高权限自启，否则自动清理每次要 runas 弹 UAC。
+            // 只在状态变化、或落地方式跟当前配置不匹配时才动系统，避免每次保存都跑一遍 schtasks。
+            bool wantStartup = _cbStartup.Checked;
+            bool needTask = _cfg.SystemMode && SystemClean.IsElevated;
+            bool modeOk = !wantStartup ||
+                          (needTask ? AutoStart.TaskReady() : !AutoStart.TaskExists());
+            if (wantStartup != AutoStart.IsEnabled() || !modeOk)
             {
-                if (!AutoStart.SetEnabled(_cbStartup.Checked))
+                if (!AutoStart.SetEnabled(wantStartup, _cfg.SystemMode))
                 {
                     MessageBox.Show(this, Lang.T("msgStartupFail"), "BinTimer",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);

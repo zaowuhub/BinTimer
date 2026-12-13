@@ -87,7 +87,7 @@ BinTimer does one thing only: **watch the Recycle Bin, clean when a rule is met,
 
 When a new version appears, right-click the tray icon → **Check for updates…** to upgrade in one click.
 
-Requirements: Windows 10 / 11 (8.1 works; Win7 needs .NET Framework 4.x). No .NET SDK, no installer, no registry writes.
+Requirements: Windows 10 / 11 (8.1 works; Win7 needs .NET Framework 4.x). No .NET SDK, no installer, no registry writes for the core function (only the optional "Start with Windows" writes a `Run` key, or switches to a `BinTimerStartup` scheduled task when "Clean as administrator" is on).
 
 > jsDelivr mirrors can lag the GitHub Release by minutes to hours; the [Releases](../../releases/latest) page is the source of truth.
 
@@ -278,7 +278,7 @@ No. It only reads metadata in the recycle bin folder (deletion time, original pa
 Three common causes: permission denied, file still in use, blocked by security software. The app states which one and gives guidance (see the elevated-clean channel above). If nothing progresses, it pauses automatically instead of spinning and logging.
 
 **Do I need to reconfigure after moving the exe?**
-Config lives in `%APPDATA%\BinTimer` and follows the user; moving the exe doesn't affect it. "Start with Windows" survives too: on the next launch the app notices the registry entry still points at the old path and rewrites it to the current exe (one `autostart path repaired` line in `debug.log`).
+Config lives in `%APPDATA%\BinTimer` and follows the user; moving the exe doesn't affect it. "Start with Windows" survives too, and it has two forms: by default the app writes the registry `Run` key; if "Clean as administrator" is enabled it switches to a logon-triggered scheduled task (`BinTimerStartup`, run with highest privileges), so the process started at logon is already elevated and automatic cleaning never has to raise a UAC prompt. Either way, if the recorded path is stale the next launch rewrites it to the current exe (one `autostart path repaired` or `autostart migrated to scheduled task` line in `debug.log`).
 
 **Windows says "unknown publisher" / SmartScreen blocks it — is it unsafe?**
 No. This is a single open-source project without a code-signing certificate (a few thousand a year; not worth passing on to users of a free tool), and Windows shows that warning for every unsigned exe. To be sure, verify it yourself: take `sha256` from the [Releases](../../releases/latest) page or [`version.json`](version.json) in the repo root, then

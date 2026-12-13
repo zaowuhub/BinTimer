@@ -78,7 +78,7 @@ O BinTimer faz uma coisa só: **vigia a Lixeira, limpa quando uma regra é ating
 
 Quando houver versão nova, botão direito na bandeja → **Verificar atualizações…** para atualizar em um clique.
 
-Requisitos: Windows 10 / 11 (8.1 funciona; Win7 precisa do .NET Framework 4.x). Sem SDK .NET, sem instalador, sem escrita no registro.
+Requisitos: Windows 10 / 11 (8.1 funciona; Win7 precisa do .NET Framework 4.x). Sem SDK .NET, sem instalador; a função principal não escreve no registro (apenas o opcional "Iniciar com o Windows" grava a chave `Run`, ou usa a tarefa `BinTimerStartup` quando "Limpar como administrador" está ativo).
 
 ## Compilar a partir do código
 
@@ -248,7 +248,7 @@ Não. Lê apenas metadados da pasta da Lixeira (hora de exclusão, caminho origi
 Três causas comuns: permissão negada, arquivo em uso, bloqueio por antivírus. O app indica qual é e orienta a solução. Sem progresso, ele pausa sozinho em vez de ficar girando.
 
 **Preciso reconfigurar depois de mover o exe?**
-A config fica em `%APPDATA%\BinTimer` e segue o usuário; mover o exe não afeta. O início com o Windows também sobrevive: na próxima execução o app vê que o registro aponta para o caminho antigo e o reescreve para o exe atual (uma linha `autostart path repaired` no `debug.log`).
+A config fica em `%APPDATA%\BinTimer` e segue o usuário; mover o exe não afeta. O início com o Windows também sobrevive, e tem duas formas: por padrão grava a chave `Run` do registro; se "Limpar como administrador" estiver ativo, passa a usar uma tarefa agendada disparada no logon (`BinTimerStartup`, executada com privilégios máximos), então o processo iniciado no logon já é administrador e a limpeza automática nunca precisa mostrar um aviso do UAC. De qualquer forma, se o caminho gravado estiver desatualizado, a próxima execução o reescreve para o exe atual (uma linha `autostart path repaired` ou `autostart migrated to scheduled task` no `debug.log`).
 
 **Aparece "editor desconhecido" / o SmartScreen bloqueia — é inseguro?**
 Não. É um projeto open-source individual, sem certificado de assinatura de código (não faz sentido repassar esse custo a quem usa uma ferramenta gratuita), e o Windows mostra esse aviso para qualquer exe não assinado. Para conferir, compare o `sha256` da página de [Releases](../../releases/latest) ou do [`version.json`](version.json) na raiz do repositório com:

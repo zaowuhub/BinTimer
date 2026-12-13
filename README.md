@@ -87,7 +87,7 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 
 以后有新版本时，右键托盘图标 → **检查更新…** 就能一键升级，不需要再手动下载。
 
-系统要求：Windows 10 / 11（Win8.1 亦可；Win7 需先安装 .NET Framework 4.x）。**不需要 .NET SDK、不需要安装程序、不写注册表。**
+系统要求：Windows 10 / 11（Win8.1 亦可；Win7 需先安装 .NET Framework 4.x）。**不需要 .NET SDK、不需要安装程序、主功能不写注册表**（仅"开机自动启动"可选写入 `Run` 键，或在开启"以管理员身份清理"时改用计划任务 `BinTimerStartup`）。
 
 > jsDelivr 镜像有几分钟到几小时的缓存延迟，版本以 [Releases](../../releases/latest) 页面为准。
 
@@ -278,7 +278,7 @@ BinTimer/
 常见三类：权限被拒、文件仍被占用、被安全软件拦截。程序会写明是哪种，并给出对策（见上文管理员权限通道）。一直没进展会自动暂停，不会空转刷日志。
 
 **移动了 exe 位置要重新配置吗？**
-配置存在 `%APPDATA%\BinTimer`，跟着用户走，移动 exe 不受影响。「开机自动启动」也不会丢：下次启动时发现注册表里记的还是旧路径，会自动改成当前 exe（`debug.log` 里留一行 `autostart path repaired`）。
+配置存在 `%APPDATA%\BinTimer`，跟着用户走，移动 exe 不受影响。「开机自动启动」也不会丢，两种落地方式：默认写注册表 `Run` 键；如果勾了「以管理员身份清理」，则改用登录触发的计划任务（`BinTimerStartup`，最高权限运行），这样开机拉起来的就是管理员进程，自动清理不会每次弹 UAC 确认。无论哪种，下次启动时发现记的路径还是旧的都会自动改指当前 exe（`debug.log` 里留一行 `autostart path repaired` 或 `autostart migrated to scheduled task`）。
 
 **运行提示「未知发布者」/ 被 SmartScreen 拦住，是不安全吗？**
 不是。这是单个开源项目，没有买代码签名证书（一年几千块，个人项目没必要摊到使用者身上），Windows 对任何未签名 exe 都会这么提示。想稳妥一点可以自己校验：到 [Releases](../../releases/latest) 页面或仓库根的 [`version.json`](version.json) 取 `sha256`，然后

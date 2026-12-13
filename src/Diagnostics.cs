@@ -131,7 +131,11 @@ namespace BinTimer
 
             try
             {
-                sb.AppendLine("autostart: " + (AutoStart.IsEnabled() ? "on" : "off"));
+                // 自启有两种落地方式，诊断包要说清是哪一种：run key 拉起来的不是管理员，
+                // 只有 scheduled task 才能让自动清理不弹 UAC
+                string asMode = AutoStart.TaskReady() ? "scheduled task (highest)"
+                              : (AutoStart.IsEnabled() ? "run key" : "off");
+                sb.AppendLine("autostart: " + asMode);
             }
             catch { }
 

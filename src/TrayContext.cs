@@ -140,6 +140,20 @@ namespace BinTimer
                 Log.Warn("autostart repair failed: " + ex.Message);
             }
 
+            // 开了管理员清理却还挂在 Run 键上：这次是管理员进程，顺手升级成最高权限计划任务，
+            // 之后重启拉起来的也是管理员，自动清理就不会再被 UAC 卡住
+            if (_cfg.SystemMode)
+            {
+                try
+                {
+                    if (AutoStart.MigrateToTask()) Log.Info("autostart migrated to scheduled task: " + AutoStart.TaskName);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("autostart migrate failed: " + ex.Message);
+                }
+            }
+
             _iconNormal = AppRes.Normal;
             _iconAlert = AppRes.Alert;
 
@@ -292,7 +306,8 @@ namespace BinTimer
             _miStartup.Click += delegate
             {
                 bool target = !AutoStart.IsEnabled();
-                if (!AutoStart.SetEnabled(target))
+                // 管理员清理模式要配最高权限自启，否则登录拉起的是普通进程、每次清理都弹 UAC
+                if (!AutoStart.SetEnabled(target, _cfg.SystemMode))
                 {
                     MessageBox.Show(Lang.T("msgStartupFail"), "BinTimer",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);

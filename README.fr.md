@@ -78,7 +78,7 @@ BinTimer fait une seule chose : **il surveille la Corbeille, nettoie dès qu'une
 
 Une nouvelle version : clic droit sur l'icône → **Vérifier les mises à jour…** pour mettre à jour en un clic.
 
-Configuration requise : Windows 10 / 11 (8.1 fonctionne ; Win7 nécessite .NET Framework 4.x). Pas de SDK .NET, pas d'installateur, aucune écriture dans le registre.
+Configuration requise : Windows 10 / 11 (8.1 fonctionne ; Win7 nécessite .NET Framework 4.x). Pas de SDK .NET, pas d'installateur ; la fonction principale n'écrit pas dans le registre (seul l'optionnel « Démarrer avec Windows » écrit la clé `Run`, ou utilise la tâche `BinTimerStartup` quand « Nettoyer en administrateur » est actif).
 
 ## Compiler depuis les sources
 
@@ -248,7 +248,7 @@ Non. Il ne lit que les métadonnées du dossier de la Corbeille (heure de suppre
 Trois causes courantes : privilèges refusés, fichier occupé, blocage par antivirus. L'app indique laquelle et donne la solution. Sans progrès, il se met en pause au lieu de tourner à vide.
 
 **Faut-il reconfigurer après avoir déplacé l'exe ?**
-La config vit dans `%APPDATA%\BinTimer` et suit l'utilisateur ; déplacer l'exe n'a aucun effet. Le démarrage avec Windows non plus : au lancement suivant, l'app voit que le registre pointe vers l'ancien chemin et le réécrit vers l'exe actuel (une ligne `autostart path repaired` dans `debug.log`).
+La config vit dans `%APPDATA%\BinTimer` et suit l'utilisateur ; déplacer l'exe n'a aucun effet. Le démarrage avec Windows non plus, et il prend deux formes : par défaut l'app écrit la clé `Run` du registre ; si « Nettoyer en administrateur » est activé, elle bascule sur une tâche planifiée déclenchée à l'ouverture de session (`BinTimerStartup`, exécutée avec les privilèges les plus élevés), ce qui fait que le processus lancé à la connexion est déjà administrateur et que le nettoyage automatique n'a jamais à afficher d'invite UAC. Dans les deux cas, si le chemin enregistré est périmé, le lancement suivant le réécrit vers l'exe actuel (une ligne `autostart path repaired` ou `autostart migrated to scheduled task` dans `debug.log`).
 
 **« Éditeur inconnu » / SmartScreen bloque : est-ce dangereux ?**
 Non. C'est un projet open source individuel sans certificat de signature de code (inutile de faire payer ce coût aux utilisateurs d'un outil gratuit), et Windows affiche cet avertissement pour tout exe non signé. Pour vérifier, comparez le `sha256` de la page [Releases](../../releases/latest) ou du [`version.json`](version.json) à la racine avec :

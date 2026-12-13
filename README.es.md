@@ -78,7 +78,7 @@ BinTimer hace una sola cosa: **vigila la Papelera, limpia cuando se cumple una r
 
 Cuando haya versión nueva, clic derecho en la bandeja → **Buscar actualizaciones…** para actualizar en un clic.
 
-Requisitos: Windows 10 / 11 (8.1 funciona; Win7 necesita .NET Framework 4.x). Sin SDK .NET, sin instalador, sin escritura en el registro.
+Requisitos: Windows 10 / 11 (8.1 funciona; Win7 necesita .NET Framework 4.x). Sin SDK .NET, sin instalador; la función principal no escribe en el registro (solo el opcional «Iniciar con Windows» escribe la clave `Run`, o usa la tarea `BinTimerStartup` cuando «Limpiar como administrador» está activo).
 
 ## Compilar desde el código
 
@@ -248,7 +248,7 @@ No. Solo lee los metadatos de la carpeta de la Papelera (hora de borrado, ruta o
 Tres causas comunes: permiso denegado, archivo en uso, bloqueo por antivirus. La app indica cuál es y orienta la solución. Sin avances, se pausa sola en vez de girar en vacío.
 
 **¿Hay que reconfigurar tras mover el exe?**
-La config vive en `%APPDATA%\BinTimer` y sigue al usuario; mover el exe no afecta. El inicio con Windows también se mantiene: en el siguiente arranque detecta que el registro apunta a la ruta antigua y la reescribe al exe actual (una línea `autostart path repaired` en `debug.log`).
+La config vive en `%APPDATA%\BinTimer` y sigue al usuario; mover el exe no afecta. El inicio con Windows también se mantiene, y tiene dos formas: por defecto escribe la clave `Run` del registro; si está activo «Limpiar como administrador», pasa a usar una tarea programada que se dispara al iniciar sesión (`BinTimerStartup`, ejecutada con privilegios máximos), así el proceso que arranca con el sistema ya es administrador y la limpieza automática nunca necesita mostrar un aviso de UAC. En cualquier caso, si la ruta guardada está desactualizada, el siguiente arranque la reescribe al exe actual (una línea `autostart path repaired` o `autostart migrated to scheduled task` en `debug.log`).
 
 **Dice "editor desconocido" / SmartScreen lo bloquea: ¿es inseguro?**
 No. Es un proyecto open source individual sin certificado de firma de código (no tiene sentido pasar ese coste a quien usa una herramienta gratuita), y Windows muestra ese aviso con cualquier exe sin firmar. Para comprobarlo, compara el `sha256` de la página de [Releases](../../releases/latest) o del [`version.json`](version.json) de la raíz con:
