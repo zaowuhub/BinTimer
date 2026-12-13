@@ -37,5 +37,16 @@ namespace BinTimer
             DateTime cutoff = nowUtc.AddHours(-keepHours);
             return deletedUtc >= cutoff;
         }
+
+        /// <summary>
+        /// 读不到 $I 元数据时的保护判定：只剩数据本体的时间可用，可信就按它比，
+        /// 不可信（文件系统返回 1601 之类的占位值）就一律当受保护。
+        /// 方向必须是"拿不准就不删"——反了就是在删除用户刚删掉的文件。
+        /// </summary>
+        public static bool IsProtectedWithoutInfo(DateTime approximateUtc, DateTime cutoff)
+        {
+            if (approximateUtc.Year < 1980) return true;   // 时间不可信：保守跳过
+            return approximateUtc >= cutoff;
+        }
     }
 }

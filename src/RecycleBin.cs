@@ -287,6 +287,10 @@ namespace BinTimer
         {
             Dictionary<string, ItemInfo> infos = ReadInfos(sidDir);
 
+            string[] files = null;
+            try { files = Directory.GetFiles(sidDir); }
+            catch (Exception ex) { Log.Warn("list recycle bin entry dir failed (" + sidDir + "): " + ex.Message); }
+
             HashSet<string> guarded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (cutoff != DateTime.MinValue)
             {
@@ -294,11 +298,37 @@ namespace BinTimer
                 {
                     if (kv.Value != null && kv.Value.DeletedUtc >= cutoff) guarded.Add(kv.Key);
                 }
-            }
 
-            string[] files = null;
-            try { files = Directory.GetFiles(sidDir); }
-            catch (Exception ex) { Log.Warn("list recycle bin entry dir failed (" + sidDir + "): " + ex.Message); }
+                // $I 缺失或解析失败（第三方工具写进回收站、跨系统拷来的目录、文件损坏）时，
+                // 这个条目根本不会出现在 infos 里。以前它就等于"没有删除时间"，于是被判成
+                // 不在保护期直接删掉——元数据读不到就失去保护，是 fail-open，方向错了。
+                // 现在退回用 $R 数据本体的最后写入时间做近似；连时间都不可信就按受保护处理。
+                // 代价是这一轮少删几条，下一轮它们仍然会被正常清掉。
+                if (files != null)
+                {
+                    foreach (string f in files)
+                    {
+                        string name = Path.GetFileName(f);
+                        if (name.Length <= 2) continue;
+                        if (!name.StartsWith("$R", StringComparison.OrdinalIgnoreCase)) continue;
+
+                        string suffix = name.Substring(2);
+                        if (guarded.Contains(suffix)) continue;
+                        if (infos.ContainsKey(suffix)) continue;   // 有 $I 的已按真实删除时间判过
+
+                        DateTime approx;
+                        try { approx = File.GetLastWriteTimeUtc(f); }
+                        catch (Exception ex)
+                        {
+                            Log.Warn("stat recycle bin data failed (" + f + "): " + ex.Message);
+                            guarded.Add(suffix);
+                            continue;
+                        }
+
+                        if (Policy.IsProtectedWithoutInfo(approx, cutoff)) guarded.Add(suffix);
+                    }
+                }
+            }
 
             if (files != null)
             {

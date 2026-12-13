@@ -102,5 +102,27 @@ namespace BinTimer.Tests
             var now = DateTime.UtcNow;
             Assert.False(Policy.IsProtected(now.AddMinutes(-1), 0, now));
         }
+
+        // 读不到 $I 时的兜底：拿不准就必须保护
+        [Fact]
+        public void ProtectedWithoutInfo_RecentDataFile()
+        {
+            var now = DateTime.UtcNow;
+            Assert.True(Policy.IsProtectedWithoutInfo(now.AddMinutes(-5), now.AddHours(-2)));
+        }
+
+        [Fact]
+        public void ProtectedWithoutInfo_OldDataFile()
+        {
+            var now = DateTime.UtcNow;
+            Assert.False(Policy.IsProtectedWithoutInfo(now.AddHours(-30), now.AddHours(-2)));
+        }
+
+        [Fact]
+        public void ProtectedWithoutInfo_UnreadableTimestamp()
+        {
+            // 文件系统读不到时间时返回 1601 附近，这种值必须当"受保护"，不能当"很久以前"
+            Assert.True(Policy.IsProtectedWithoutInfo(new DateTime(1601, 1, 1, 0, 0, 0, DateTimeKind.Utc), DateTime.UtcNow));
+        }
     }
 }
