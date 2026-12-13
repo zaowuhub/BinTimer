@@ -224,7 +224,7 @@ namespace BinTimer
                     : LastClean.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
                 sb.AppendLine("Last_Update_Check=" + (LastUpdateCheck == DateTime.MinValue
                     ? ""
-                    : LastUpdateCheck.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
+                    : LastUpdateCheck.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
 
                 // 先写临时文件再原子替换：直接覆盖时若在写入中途被结束进程或断电，
                 // config.ini 会剩半截，下次启动整份配置回默认值（用户所有设置丢失）。
@@ -306,6 +306,21 @@ namespace BinTimer
             if (keep != KeepHours) { sb.Append("keep_hours " + KeepHours + ">" + keep + " "); KeepHours = keep; }
 
             if (!Lang.IsKnown(Language)) { sb.Append("language " + Language + ">zh "); Language = "zh"; }
+
+            // 未来时间戳等于静默失效：24 小时更新判断和“距上次清理超过 N 小时”都靠 now - 时间戳，
+            // 时间戳跑到未来就永远是负数。旧版本把本地时间当 UTC 写回（ToLocalTime），
+            // 每保存一次就 +8 小时，能堆出一个领先好几天的时间；时钟回拨也会造成同样结果。
+            DateTime now = DateTime.Now;
+            if (LastClean > now)
+            {
+                sb.Append("last_clean future>now ");
+                LastClean = now;
+            }
+            if (LastUpdateCheck > now)
+            {
+                sb.Append("last_update_check future>cleared ");
+                LastUpdateCheck = DateTime.MinValue;
+            }
 
             NormalizeLog = sb.ToString().Trim();
         }

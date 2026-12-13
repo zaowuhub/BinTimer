@@ -151,5 +151,47 @@ namespace BinTimer.Tests
             c.KeepRecent = false;
             Assert.Equal(0, c.EffectiveKeepHours);
         }
+
+        [Fact]
+        public void FutureUpdateCheckIsCleared()
+        {
+            // 旧版本把本地时间当 UTC 写回（ToLocalTime），每存一次 +8 小时，
+            // 最后值会跑到未来，24 小时判断永远不成立 —— 自动更新从此静默停摆。
+            Config c = new Config();
+            c.LastUpdateCheck = DateTime.Now.AddDays(2);
+            c.Normalize();
+
+            Assert.Equal(DateTime.MinValue, c.LastUpdateCheck);
+            Assert.Contains("last_update_check", c.NormalizeLog);
+        }
+
+        [Fact]
+        public void FutureLastCleanIsPulledBackToNow()
+        {
+            // 时间戳在将来时，now - lastClean 是负数，“距上次清理超过 N 小时”这条规则同样永不触发。
+            Config c = new Config();
+            DateTime future = DateTime.Now.AddHours(48);
+            c.LastClean = future;
+            c.Normalize();
+
+            Assert.True(c.LastClean <= DateTime.Now);
+            Assert.True(c.LastClean > future.AddDays(-3));
+            Assert.Contains("last_clean", c.NormalizeLog);
+        }
+
+        [Fact]
+        public void PastTimestampsAreLeftAlone()
+        {
+            Config c = new Config();
+            DateTime clean = DateTime.Now.AddHours(-5);
+            DateTime check = DateTime.Now.AddHours(-30);
+            c.LastClean = clean;
+            c.LastUpdateCheck = check;
+            c.Normalize();
+
+            Assert.Equal(clean, c.LastClean);
+            Assert.Equal(check, c.LastUpdateCheck);
+            Assert.DoesNotContain("last_", c.NormalizeLog);
+        }
     }
 }
