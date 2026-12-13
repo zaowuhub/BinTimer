@@ -15,11 +15,15 @@ namespace BinTimer
     internal sealed class SettingsForm : PsDialog
     {
         // 统一列网格
+        // 文字列原来只有 118px，俄语/西班牙语/法语的规则句（"Количество свыше"、
+        // "Elementos superiores a"）会被单行硬切。整体右移 14px：118 → 132 给文字，
+        // 数字列与单位列跟着右移，右边界仍落在内容区 286 上。
         private const int ColText = 12;       // 规则文字起点
-        private const int ColNum = 136;       // 数字框左边缘
-        private const int NumW = 64;          // 数字框宽度（右边缘 200）
-        private const int ColUnit = 204;      // 单位文字左边缘
-        private const int UnitW = 68;         // 单位区宽度（右边缘 272）
+        private const int ColNum = 150;       // 数字框左边缘
+        private const int NumW = 64;          // 数字框宽度（右边缘 214）
+        private const int ColUnit = 218;      // 单位文字左边缘
+        private const int UnitW = 64;         // 单位区宽度（右边缘 282，右侧留 6px 余量）
+        private const int RuleTextW = 132;    // 三条规则复选框的文字区宽度
         private const int RowH = 28;          // 行距
 
         private readonly Config _cfg;
@@ -93,17 +97,17 @@ namespace BinTimer
             Content.Controls.Add(_lnkHistory);
 
             // ---------- 自动清理（三条规则，同一列网格） ----------
-            _cbSize = MakeCheck(ColText, 73, 118);
+            _cbSize = MakeCheck(ColText, 73, RuleTextW);
             _numSize = MakeNum(72, (decimal)Config.MinSizeMB, (decimal)Config.MaxSizeMB, 100m, 0, 1m);
             _segUnit = new PsSeg("MB", "GB");
             _segUnit.SetBounds(Ui.Px(ColUnit), Ui.Px(72), Ui.Px(70), Ui.Px(22));
             Content.Controls.Add(_segUnit);
 
-            _cbCount = MakeCheck(ColText, 101, 118);
+            _cbCount = MakeCheck(ColText, 101, RuleTextW);
             _numCount = MakeNum(100, Config.MinCount, Config.MaxCount, 100m, 0, 1000m);
             _unitCount = MakeUnit(ColUnit, 100, UnitW);
 
-            _cbTime = MakeCheck(ColText, 129, 118);
+            _cbTime = MakeCheck(ColText, 129, RuleTextW);
             _numHours = MakeNum(128, (decimal)Config.MinHours, (decimal)Config.MaxHours, 1m, 0, 168m);
             _unitHours = MakeUnit(ColUnit, 128, UnitW);
 
@@ -114,7 +118,7 @@ namespace BinTimer
             _cbSystem.CheckedChanged += delegate { ShowInfo(); };
 
             // 防误删：最近删除的文件先留着（同样走数字列 + 单位列）
-            _cbKeep = MakeCheck(ColText, 241, 118);
+            _cbKeep = MakeCheck(ColText, 241, RuleTextW);
             _numKeep = MakeNum(240, (decimal)Config.MinKeepHours, (decimal)Config.MaxKeepHours, 1m, 0, 2m);
             _unitKeep = MakeUnit(ColUnit, 240, UnitW);
 

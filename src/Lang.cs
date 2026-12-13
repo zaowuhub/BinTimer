@@ -603,18 +603,18 @@ namespace BinTimer
             };
             m["ruleSize"] = new string[]
             {
-                "占用容量达到", "Size over", "容量が", "용량이", "Tamanho acima de", "Tamaño superior a",
+                "占用容量达到", "Size over", "容量が", "용량이", "Tamanho acima de", "Si supera",
                 "Taille au-delà de", "Dimensione oltre", "Размер свыше"
             };
             m["ruleCount"] = new string[]
             {
-                "文件数量达到", "Items over", "件数が", "개수가", "Itens acima de", "Elementos superiores a",
-                "Nombre au-delà de", "Elementi oltre", "Количество свыше"
+                "文件数量达到", "Items over", "件数が", "개수가", "Itens acima de", "Si hay más de",
+                "Si plus de", "Elementi oltre", "Файлов свыше"
             };
             m["ruleTime"] = new string[]
             {
                 "距上次清理超过", "Last clean over", "前回から", "마지막 정리 후", "Última limpeza há",
-                "Última limpieza hace", "Dernier nettoyage", "Ultima pulizia oltre", "С момента очистки"
+                "Hace más de", "Dernier nettoyage", "Ultima pulizia oltre", "После очистки"
             };
             m["unitItems"] = new string[]
             {
@@ -645,11 +645,11 @@ namespace BinTimer
             m["keepLabel"] = new string[]
             {
                 "保护最近", "Protect last", "最近を保護", "최근 보호", "Proteger últimos", "Proteger últimos",
-                "Protéger les derniers", "Proteggi ultimi", "Защита новых"
+                "Protéger récents", "Proteggi ultimi", "Защита новых"
             };
             m["keepUnit"] = new string[]
             {
-                "小时内删除", "hours", "時間以内に削除", "시간 이내 삭제", "horas", "horas",
+                "小时内删除", "hours", "時間以内", "시간 이내", "horas", "horas",
                 "heures", "ore", "ч"
             };
             m["intLabel"] = new string[]
