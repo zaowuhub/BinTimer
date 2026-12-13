@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
   <img src="assets/logo.png" width="86" alt="Icono BinTimer" />
 
   <h1>BinTimer · Limpieza Programada de la Papelera</h1>
@@ -72,7 +72,7 @@ BinTimer hace una sola cosa: **vigila la Papelera, limpia cuando se cumple una r
 
 ## Empieza en tres pasos
 
-1. Descarga `BinTimer_v1.6.0.0.zip` en [Releases](../../releases/latest) y descomprime donde quieras ([enlace directo](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.0/BinTimer_v1.6.0.0.zip))
+1. Descarga `BinTimer_v1.6.1.0.zip` en [Releases](../../releases/latest) y descomprime donde quieras ([enlace directo](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
 2. Doble clic en `BinTimer.exe`; el icono verde-azulado de la Papelera aparece en la bandeja
 3. **Clic** en el icono de la bandeja (o clic derecho → **Ajustes**), ajusta las reglas y **Guarda**
 
@@ -165,9 +165,9 @@ Sin servidor ni instalador: un `version.json` en el repositorio y un pequeño `.
     "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
   },
   "urls": [
-    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.1/dist/BinTimer.bin"
   ]
 }
 ```
@@ -270,6 +270,7 @@ Si coinciden, el archivo no se alteró durante la descarga. Luego pulsa "Más in
 
 ## Registro de cambios
 
+- **v1.6.1** — Corrige: limpieza bloqueada reportada como éxito, comprobación de actualizaciones detenida por desfase de marca de tiempo, etiquetas cortadas en 9 idiomas; escalado en DPI alto; inicio elevado con tarea de privilegios máximos (sin UAC por limpieza); metadatos ausentes de la Papelera ahora protegidos
 - **v1.6.0** — Añadidos 8 idiomas (japonés, coreano, portugués, español, francés, italiano, ruso); menú de idioma en la barra de título; README dividido por idioma
 - **v1.5.1** — Ajustes del panel: etiqueta del intervalo alineada a la izquierda, pista UAC y barra de estado inferior ocultas, renombrada la limpieza elevada, aviso al guardar sin cerrar la ventana
 - **v1.5.0** — Abrir con un clic en la bandeja, botón de minimizar, interfaz bilingüe chino/inglés

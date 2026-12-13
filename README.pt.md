@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
   <img src="assets/logo.png" width="86" alt="Ícone BinTimer" />
 
   <h1>BinTimer · Limpeza Agendada da Lixeira</h1>
@@ -72,7 +72,7 @@ O BinTimer faz uma coisa só: **vigia a Lixeira, limpa quando uma regra é ating
 
 ## Início em três passos
 
-1. Baixe `BinTimer_v1.6.0.0.zip` em [Releases](../../releases/latest) e descompacte em qualquer lugar ([link direto](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.0/BinTimer_v1.6.0.0.zip))
+1. Baixe `BinTimer_v1.6.1.0.zip` em [Releases](../../releases/latest) e descompacte em qualquer lugar ([link direto](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
 2. Dê duplo clique em `BinTimer.exe`; o ícone verde-azulado da Lixeira aparece na bandeja
 3. **Clique** no ícone da bandeja (ou botão direito → **Configurações**), ajuste as regras e **Salve**
 
@@ -165,9 +165,9 @@ Sem servidor e sem instalador: um `version.json` no repositório e um pequeno `.
     "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
   },
   "urls": [
-    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.1/dist/BinTimer.bin"
   ]
 }
 ```
@@ -270,6 +270,7 @@ Se bater, o arquivo não foi alterado no caminho. Depois use "Mais informações
 
 ## Changelog
 
+- **v1.6.1** — Corrige: limpeza bloqueada reportada como sucesso, verificação de atualização parando após desvio de timestamp, rótulos cortados em 9 idiomas; escala em DPI alto; início elevado via tarefa de privilégio máximo (sem UAC por limpeza); metadados ausentes da Lixeira agora protegidos
 - **v1.6.0** — Adicionados 8 idiomas (japonês, coreano, português, espanhol, francês, italiano, russo); menu de idioma na barra de título; README dividido por idioma
 - **v1.5.1** — Ajustes no painel: rótulo do intervalo alinhado à esquerda, dica UAC e barra de status inferior ocultos, renomeada a limpeza elevada, toast ao salvar sem fechar a janela
 - **v1.5.0** — Abrir pelo clique na bandeja, botão minimizar, interface bilíngue chinês/inglês

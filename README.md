@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
   <img src="assets/logo.png" width="86" alt="BinTimer 图标" />
 
   <h1>BinTimer · 回收站定时清理工具</h1>
@@ -81,7 +81,7 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 
 ## 三步开始
 
-1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.6.0.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.0/BinTimer_v1.6.0.0.zip)）
+1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.6.1.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip)）
 2. 双击 `BinTimer.exe`，托盘出现青色垃圾桶图标即已运行
 3. **单击**托盘图标（或右键 → **设置…**）打开设置面板 → 调整规则 → **保存**
 
@@ -181,8 +181,8 @@ Last_Update_Check=... ; 上次检查更新的时间（程序自动写入）
     "ru": "8 новых языков интерфейса, переключение из меню в трее"
   },
   "urls": [
-    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.1/dist/BinTimer.bin"
   ]
 }
 ```
@@ -300,6 +300,7 @@ BinTimer/
 
 ## 更新日志
 
+- **v1.6.1** — 修复：被安全软件拦截时误报清理成功、自动更新检查因时间戳漂移永久停摆、9 种语言界面文字被硬切；适配高 DPI 缩放；管理员模式的「开机自动启动」改用最高权限计划任务，自动清理不再每次弹 UAC；回收站元数据缺失的条目改为保护而非删除
 - **v1.6.0** — 新增 8 种界面语言（日 / 韩 / 葡 / 西 / 法 / 意 / 俄），标题栏语言菜单一键切换；README 按语言拆分为独立文档
 - **v1.5.1** — 设置面板微调：检查间隔标签与上方文字左对齐；隐藏「需 UAC」小字与底部状态栏；「以 SYSTEM 权限清理」更名为「以管理员身份清理」；保存后底部轻提示「保存成功」，不再关闭/最小化窗口
 - **v1.5.0** — 交互与语言：托盘图标单击即打开面板；标题栏新增最小化按钮（收进托盘、输入不丢）；新增中英双语界面（标题栏一键切换，清理记录按当前语言重绘，旧记录自动识别）

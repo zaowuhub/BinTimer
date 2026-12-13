@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
   <img src="assets/logo.png" width="86" alt="BinTimer アイコン" />
 
   <h1>BinTimer · ごみ箱定期清掃ツール</h1>
@@ -72,7 +72,7 @@ BinTimer は一つだけを行います：**ごみ箱を監視し、条件に達
 
 ## 3 ステップで開始
 
-1. [Releases](../../releases/latest) から `BinTimer_v1.6.0.0.zip` をダウンロードし、任意の場所に解凍（[直リンク](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.0/BinTimer_v1.6.0.0.zip)）
+1. [Releases](../../releases/latest) から `BinTimer_v1.6.1.0.zip` をダウンロードし、任意の場所に解凍（[直リンク](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip)）
 2. `BinTimer.exe` をダブルクリック。トレイに青緑のゴミ箱アイコンが出れば実行中です
 3. トレイアイコンを **単クリック**（または右クリック → **設定…**）してルールを調整 → **保存**
 
@@ -165,9 +165,9 @@ Last_Update_Check=... ; 前回更新チェック時刻（自動書込み）
     "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
   },
   "urls": [
-    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.1/dist/BinTimer.bin"
   ]
 }
 ```
@@ -270,6 +270,7 @@ BinTimer/
 
 ## 更新履歴
 
+- **v1.6.1** — 修正：ブロックされた清掃を成功と誤報告、タイムスタンプずれで更新チェックが永久停止、9 言語の文字切れ。高 DPI 対応、管理者モードの自動起動を最高権限タスクに変更（毎回の UAC が不要）、ごみ箱メタデータ欠如時は保護
 - **v1.6.0** — 8 言語を追加（日 / 韓 / 葡 / 西 / 仏 / 伊 / 露）。タイトルバー言語メニュー。README を言語別ファイルに分割
 - **v1.5.1** — パネル微調整：間隔ラベルの左揃え、UAC 注釈と下部ステータスバーを非表示、管理者清掃の名称変更、保存トーストで窓を閉じない
 - **v1.5.0** — トレイ単クリックで開く、最小化ボタン、中英バイリンガル UI

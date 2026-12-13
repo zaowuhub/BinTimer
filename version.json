@@ -1,23 +1,23 @@
 {
-    "version":  "1.6.0",
-    "date":  "2026-12-11",
-    "size":  285184,
-    "sha256":  "1054571690a0633601b3312f001225f0216712f4ebb9aac34cd24092df4ccc84",
-    "notes":  "新增 8 种界面语言（日语、韩语、葡萄牙语、西班牙语、法语、意大利语、俄语），标题栏语言菜单一键切换。Added 8 UI languages: Japanese, Korean, Portuguese, Spanish, French, Italian, Russian; switch from the title-bar language menu.",
+    "version":  "1.6.1",
+    "date":  "2026-12-13",
+    "size":  355840,
+    "sha256":  "8a338977d7998d0fd3ba3348229ca96efff0a27d9bf086f5369667024bfc84a5",
+    "notes":  "修复三处会误导用户的缺陷：被安全软件拦截时不再误报清理成功；自动更新检查不再因时间戳漂移而永久停摆；9 种语言的界面文字不再被硬截断。同时适配高 DPI 缩放，管理员模式的「开机自动启动」改用最高权限计划任务，自动清理不再每次弹 UAC；回收站元数据缺失的条目改为保护而非删除。 Fixed three defects that misled users: blocked cleans are no longer reported as success; automatic update checks no longer stop for good after a timestamp drift; labels in all 9 languages are no longer clipped. Also adds high-DPI scaling, moves elevated autostart to a highest-privilege scheduled task so automatic cleans stop prompting for UAC, and fails closed when recycle-bin metadata is missing.",
     "notes_i18n":  {
-                       "zh":  "新增 8 种界面语言（日语、韩语、葡萄牙语、西班牙语、法语、意大利语、俄语），标题栏语言菜单一键切换。",
-                       "en":  "Added 8 UI languages: Japanese, Korean, Portuguese, Spanish, French, Italian, Russian; switch from the title-bar language menu.",
-                       "ja":  "UI を 8 言語に拡張（日本語・韓国語・ポルトガル語・スペイン語・フランス語・イタリア語・ロシア語）。タイトルバーの言語メニューで切り替えられます。",
-                       "ko":  "인터페이스 8개 언어 추가(일본어·한국어·포르투갈어·스페인어·프랑스어·이탈리아어·러시아어). 제목 표시줄 언어 메뉴에서 전환합니다.",
-                       "pt":  "Adicionados 8 idiomas de interface (japonês, coreano, português, espanhol, francês, italiano, russo); alterne no menu de idioma da barra de título.",
-                       "es":  "Añadidos 8 idiomas de interfaz (japonés, coreano, portugués, español, francés, italiano, ruso); cambia desde el menú de idioma de la barra de título.",
-                       "fr":  "8 langues d\u0027interface ajoutées (japonais, coréen, portugais, espagnol, français, italien, russe) ; basculez via le menu de langue de la barre de titre.",
-                       "it":  "Aggiunte 8 lingue dell\u0027interfaccia (giapponese, coreano, portoghese, spagnolo, francese, italiano, russo); cambia dal menu lingua della barra del titolo.",
-                       "ru":  "Добавлены 8 языков интерфейса (японский, корейский, португальский, испанский, французский, итальянский, русский); переключение в меню языка в заголовке."
+                       "zh":  "修复三处会误导用户的缺陷：被安全软件拦截时不再误报清理成功；自动更新检查不再因时间戳漂移而永久停摆；9 种语言的界面文字不再被硬截断。同时适配高 DPI 缩放，管理员模式的「开机自动启动」改用最高权限计划任务，自动清理不再每次弹 UAC；回收站元数据缺失的条目改为保护而非删除。",
+                       "en":  "Fixed three defects that misled users: blocked cleans are no longer reported as success; automatic update checks no longer stop for good after a timestamp drift; labels in all 9 languages are no longer clipped. Also adds high-DPI scaling, moves elevated autostart to a highest-privilege scheduled task so automatic cleans stop prompting for UAC, and fails closed when recycle-bin metadata is missing.",
+                       "ja":  "誤解を招く不具合を 3 つ修正しました：セキュリティソフトに止められた清掃を成功と誤報告しない、タイムスタンプのずれで自動更新チェックが永久に停止しない、9 言語の UI 文字が途中で切れない。高 DPI 対応、管理者モードの自動起動を最高権限のスケジュール タスクに変更して UAC 確認を不要にし、ごみ箱メタデータが欠けた項目は削除せず保護するようにしました。",
+                       "ko":  "사용자를 오도하던 결함 3건을 수정했습니다: 보안 소프트웨어에 차단된 정리를 성공으로 잘못 보고하지 않음, 타임스탬프 드리프트로 자동 업데이트 확인이 영구 중단되지 않음, 9개 언어 UI 텍스트가 잘리지 않음. 고 DPI 대응, 관리자 모드 자동 시작을 최고 권한 예약 작업으로 바꿔 UAC 확인을 없애고, 휴지통 메타데이터가 없는 항목은 삭제 대신 보호합니다.",
+                       "pt":  "Corrigidos três defeitos que induziam o usuário ao erro: limpezas bloqueadas não são mais reportadas como sucesso; a verificação automática de atualizações não para de vez após um desvio de timestamp; rótulos nos 9 idiomas não são mais cortados. Também adiciona escala em DPI alto, move a inicialização elevada para uma tarefa agendada de privilégio máximo (sem UAC a cada limpeza) e passa a proteger entradas sem metadados da Lixeira.",
+                       "es":  "Corregidos tres defectos que inducían a error: las limpiezas bloqueadas ya no se reportan como éxito; la comprobación automática de actualizaciones ya no se detiene para siempre tras un desfase de marca de tiempo; las etiquetas en los 9 idiomas ya no se cortan. Añade escalado en DPI alto, mueve el inicio elevado a una tarea programada de privilegios máximos (sin UAC en cada limpieza) y protege las entradas sin metadatos de la Papelera.",
+                       "fr":  "Trois défauts trompeurs corrigés : un nettoyage bloqué n\u0027est plus rapporté comme réussi ; la vérification automatique des mises à jour ne s\u0027arrête plus définitivement après une dérive d\u0027horodatage ; les libellés des 9 langues ne sont plus tronqués. Ajoute la mise à l\u0027échelle DPI, déplace le démarrage élevé vers une tâche planifiée à privilèges maximaux (plus d\u0027UAC à chaque nettoyage) et protège les entrées sans métadonnées de la Corbeille.",
+                       "it":  "Corretti tre difetti che traevano in inganno: le pulizie bloccate non vengono più riportate come riuscite; il controllo automatico degli aggiornamenti non si ferma più definitivamente dopo uno scostamento di timestamp; le etichette nelle 9 lingue non vengono più troncate. Aggiunge il ridimensionamento ad alto DPI, sposta l\u0027avvio elevato su un\u0027attività pianificata a privilegi massimi (niente UAC a ogni pulizia) e protegge le voci senza metadati del Cestino.",
+                       "ru":  "Исправлены три дефекта, вводившие в заблуждение: заблокированная очистка больше не считается успешной; автопроверка обновлений больше не останавливается навсегда из-за дрейфа метки времени; подписи во всех 9 языках больше не обрезаются. Добавлено масштабирование при высоком DPI, автозапуск с правами администратора переведён на задачу планировщика с наивысшими правами (без запроса UAC при каждой очистке), а записи без метаданных корзины теперь защищаются, а не удаляются."
                    },
     "urls":  [
-                 "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-                 "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-                 "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+                 "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+                 "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+                 "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.1/dist/BinTimer.bin"
              ]
 }

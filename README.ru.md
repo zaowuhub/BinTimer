@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
   <img src="assets/logo.png" width="86" alt="Иконка BinTimer" />
 
   <h1>BinTimer · Планировщик очистки корзины</h1>
@@ -72,7 +72,7 @@ BinTimer делает одно: **следит за корзиной, чисти
 
 ## Старт за три шага
 
-1. Скачайте `BinTimer_v1.6.0.0.zip` в [Releases](../../releases/latest), распакуйте куда угодно ([прямая ссылка](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.0/BinTimer_v1.6.0.0.zip))
+1. Скачайте `BinTimer_v1.6.1.0.zip` в [Releases](../../releases/latest), распакуйте куда угодно ([прямая ссылка](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
 2. Дважды кликните `BinTimer.exe`; в трее появится сине-зелёный значок корзины
 3. **Кликните** по значку (или ПКМ → **Настройки**), задайте правила и **Сохраните**
 
@@ -165,9 +165,9 @@ Last_Update_Check=... ; время последней проверки обно�
     "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
   },
   "urls": [
-    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.1/dist/BinTimer.bin"
   ]
 }
 ```
@@ -270,6 +270,7 @@ BinTimer/
 
 ## Журнал изменений
 
+- **v1.6.1** — Исправлено: заблокированная очистка считалась успешной, автопроверка обновлений останавливалась из-за дрейфа метки времени, подписи обрезались в 9 языках; масштабирование при высоком DPI; автозапуск с правами администратора через задачу планировщика (без UAC при каждой очистке); записи без метаданных корзины теперь защищаются
 - **v1.6.0** — Добавлены 8 языков (японский, корейский, португальский, испанский, французский, итальянский, русский); меню языка в заголовке; README разделены по языкам
 - **v1.5.1** — Доводка панели: выравнивание метки интервала по левому краю, скрыты подсказка UAC и нижняя строка состояния, переименована очистка от администратора, уведомление при сохранении без закрытия окна
 - **v1.5.0** — Открытие по клику по значку, кнопка сворачивания, двуязычный интерфейс

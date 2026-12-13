@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
   <img src="assets/logo.png" width="86" alt="Icône BinTimer" />
 
   <h1>BinTimer · Nettoyage planifié de la corbeille</h1>
@@ -72,7 +72,7 @@ BinTimer fait une seule chose : **il surveille la Corbeille, nettoie dès qu'une
 
 ## Démarrage en trois étapes
 
-1. Téléchargez `BinTimer_v1.6.0.0.zip` depuis [Releases](../../releases/latest), décompressez où vous voulez ([lien direct](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.0/BinTimer_v1.6.0.0.zip))
+1. Téléchargez `BinTimer_v1.6.1.0.zip` depuis [Releases](../../releases/latest), décompressez où vous voulez ([lien direct](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
 2. Double-cliquez sur `BinTimer.exe` ; l'icône vert-bleu de la Corbeille apparaît dans la barre des tâches
 3. **Cliquez** sur l'icône (ou clic droit → **Réglages**), ajustez les règles puis **Enregistrer**
 
@@ -165,9 +165,9 @@ Pas de serveur, pas d'installateur : un `version.json` dans le dépôt et un pet
     "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
   },
   "urls": [
-    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.1/dist/BinTimer.bin"
   ]
 }
 ```
@@ -270,6 +270,7 @@ S'ils correspondent, le fichier n'a pas été modifié en transit. Cliquez ensui
 
 ## Journal des modifications
 
+- **v1.6.1** — Corrige : nettoyage bloqué rapporté comme réussi, vérification des mises à jour arrêtée par une dérive d'horodatage, libellés tronqués dans 9 langues ; mise à l'échelle DPI ; démarrage élevé via tâche à privilèges maximaux (plus d'UAC par nettoyage) ; métadonnées manquantes de la Corbeille désormais protégées
 - **v1.6.0** — Ajout de 8 langues (japonais, coréen, portugais, espagnol, français, italien, russe) ; menu de langue dans la barre de titre ; README séparés par langue
 - **v1.5.1** — Panneau peaufiné : étiquette d'intervalle alignée à gauche, astuce UAC et barre d'état masquées, nettoyage élevé renommé, toast d'enregistrement sans fermer la fenêtre
 - **v1.5.0** — Ouverture en un clic, bouton de réduction, interface bilingue chinois/anglais

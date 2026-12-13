@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
   <img src="assets/logo.png" width="86" alt="BinTimer 아이콘" />
 
   <h1>BinTimer · 휴지통 예약 청소 도구</h1>
@@ -72,7 +72,7 @@ BinTimer은 한 가지 일만 합니다. **휴지통을 감시하다가 조건�
 
 ## 3단계 시작
 
-1. [Releases](../../releases/latest)에서 `BinTimer_v1.6.0.0.zip`을 다운로드해 임의 폴더에 압축 해제([직링크](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.0/BinTimer_v1.6.0.0.zip))
+1. [Releases](../../releases/latest)에서 `BinTimer_v1.6.1.0.zip`을 다운로드해 임의 폴더에 압축 해제([직링크](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
 2. `BinTimer.exe`를 더블 클릭. 트레이에 청록색 휴지통 아이콘이 보이면 실행 중입니다
 3. 트레이 아이콘을 **클릭**(또는 우클릭 → **설정…**)해 규칙을 조정 → **저장**
 
@@ -165,9 +165,9 @@ Last_Update_Check=... ; 마지막 업데이트 확인 시각(자동 기록)
     "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
   },
   "urls": [
-    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.1/dist/BinTimer.bin"
   ]
 }
 ```
@@ -270,6 +270,7 @@ BinTimer/
 
 ## 업데이트 기록
 
+- **v1.6.1** — 수정: 차단된 정리를 성공으로 잘못 보고, 타임스탬프 드리프트로 업데이트 확인 영구 중단, 9개 언어 텍스트 잘림. 고 DPI 대응, 관리자 모드 자동 시작을 최고 권한 작업으로 변경(매번 UAC 없음), 휴지통 메타데이터 없으면 보호
 - **v1.6.0** — 8개 언어 추가(일/한/포/스/불/이/러시아어). 제목 표시줄 언어 메뉴. README를 언어별 파일로 분리
 - **v1.5.1** — 패널 미세 조정: 간격 라벨 좌측 정렬, UAC 주석과 하단 상태 표시줄 숨김, 관리자 정리 이름 변경, 저장 토스트로 창을 닫지 않음
 - **v1.5.0** — 트레이 클릭 한 번으로 열기, 최소화 버튼, 한영 바이링귀얼 UI

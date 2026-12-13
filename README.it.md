@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
   <img src="assets/logo.png" width="86" alt="Icona BinTimer" />
 
   <h1>BinTimer · Pulizia pianificata del Cestino</h1>
@@ -72,7 +72,7 @@ BinTimer fa una sola cosa: **sorveglia il Cestino, pulisce quando una regola è 
 
 ## In tre passaggi
 
-1. Scarica `BinTimer_v1.6.0.0.zip` da [Releases](../../releases/latest) ed estrai dove vuoi ([link diretto](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.0/BinTimer_v1.6.0.0.zip))
+1. Scarica `BinTimer_v1.6.1.0.zip` da [Releases](../../releases/latest) ed estrai dove vuoi ([link diretto](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
 2. Doppio clic su `BinTimer.exe`; l'icona verde-blu del Cestino appare nella barra delle applicazioni
 3. **Clic** sull'icona (o clic destro → **Impostazioni**), regola le regole e **Salva**
 
@@ -165,9 +165,9 @@ Nessun server, nessun installer: un `version.json` nel repository e un piccolo `
     "ru": "Добавлены 8 языков интерфейса, переключение из заголовка"
   },
   "urls": [
-    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.0/dist/BinTimer.bin",
-    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.0/dist/BinTimer.bin"
+    "https://cdn.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://fastly.jsdelivr.net/gh/zaowuhub/BinTimer@v1.6.1/dist/BinTimer.bin",
+    "https://raw.githubusercontent.com/zaowuhub/BinTimer/v1.6.1/dist/BinTimer.bin"
   ]
 }
 ```
@@ -270,6 +270,7 @@ Se coincidono, il file non è stato modificato durante il trasferimento. Poi sce
 
 ## Changelog
 
+- **v1.6.1** — Corregge: pulizia bloccata riportata come riuscita, controllo aggiornamenti interrotto da scostamento di timestamp, etichette troncate in 9 lingue; ridimensionamento ad alto DPI; avvio elevato con attività a privilegi massimi (niente UAC per pulizia); metadati mancanti del Cestino ora protetti
 - **v1.6.0** — Aggiunte 8 lingue (giapponese, coreano, portoghese, spagnolo, francese, italiano, russo); menu lingua nella barra del titolo; README divisi per lingua
 - **v1.5.1** — Pannello rifinito: etichetta intervallo allineata a sinistra, suggerimento UAC e barra di stato nascosti, rinominata la pulizia elevata, toast al salvataggio senza chiudere la finestra
 - **v1.5.0** — Apertura con clic sull'icona, pulsante di riduzione, interfaccia bilingue cinese/inglese
