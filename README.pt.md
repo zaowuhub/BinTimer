@@ -185,7 +185,9 @@ Quer ficar sem rede? `Auto_Update=0` no `config.ini` ou bloqueie `BinTimer.exe` 
 <details>
 <summary>Expandir: como antivírus bloqueiam a exclusão da Lixeira e a solução</summary>
 
-Alguns antivírus (testado: defesa ativa do 360 + driver de filtro) bloqueiam a exclusão de `$Recycle.Bin` por **nível de confiança do processo**: processos comuns, elevados e até o `SHEmptyRecycleBin` do Windows levam "acesso negado"; só a identidade SYSTEM passa.
+Alguns antivírus (testado: defesa ativa do 360 + driver de filtro) bloqueiam a exclusão de `$Recycle.Bin` por **nível de confiança do processo**: processos comuns, elevados e até o `SHEmptyRecycleBin` do Windows levam "acesso negado".
+
+**Esse caminho não é garantido.** Repetindo o teste na mesma máquina em dezembro de 2026, a identidade SYSTEM também foi recusada (`Denied=3` no arquivo de resultado, bloqueador registrado como 360), ou seja, as regras mudam entre versões: algumas deixam o SYSTEM passar, outras não. Quando não deixam, só resta colocar o exe na lista de confiança ou desligar a proteção da Lixeira — o programa não tem como contornar um driver de filtro, apenas registrar quem bloqueou.
 
 Abordagem deste projeto (`src\SystemClean.cs`):
 
@@ -194,7 +196,7 @@ Abordagem deste projeto (`src\SystemClean.cs`):
 3. O processo SYSTEM chama o mesmo `RecycleBin.EmptySilent()` para excluir de verdade e grava o resultado num arquivo temporário
 4. A tarefa é removida logo depois; sem script, sem tarefa sobrando
 
-O custo é um pedido UAC por limpeza. Cancelar a elevação registra a falha e entra em recuo de 30 minutos, sem repetir o pedido.
+O custo é a elevação: iniciado com privilégios normais, cada limpeza pede uma confirmação UAC; se o "Iniciar com o Windows" já foi promovido para a tarefa agendada de privilégio máximo, o processo iniciado no logon já é administrador e nenhum aviso aparece. Cancelar a elevação registra a falha e entra em recuo de 30 minutos, sem repetir o pedido.
 
 </details>
 

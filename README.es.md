@@ -185,7 +185,9 @@ Sin servidor ni instalador: un `version.json` en el repositorio y un pequeño `.
 <details>
 <summary>Expandir: cómo los antivirus bloquean el borrado de la Papelera y la solución</summary>
 
-Algunos antivirus (probado: defensa activa de 360 + controlador de filtro) bloquean el borrado de `$Recycle.Bin` por **nivel de confianza del proceso**: los procesos normales, elevados e incluso el `SHEmptyRecycleBin` de Windows reciben "acceso denegado"; solo la identidad SYSTEM pasa.
+Algunos antivirus (probado: defensa activa de 360 + controlador de filtro) bloquean el borrado de `$Recycle.Bin` por **nivel de confianza del proceso**: los procesos normales, elevados e incluso el `SHEmptyRecycleBin` de Windows reciben "acceso denegado".
+
+**Esta vía no está garantizada.** Al repetir la prueba en la misma máquina en diciembre de 2026, la identidad SYSTEM también fue rechazada (`Denied=3` en el archivo de resultado, bloqueador registrado como 360): las reglas cambian entre versiones, unas dejan pasar a SYSTEM y otras no. Cuando no lo dejan, la única salida es añadir el exe a la lista de confianza o desactivar la protección de la Papelera; el programa no puede saltarse un controlador de filtro, solo registrar quién bloqueó.
 
 Enfoque de este proyecto (`src\SystemClean.cs`):
 
@@ -194,7 +196,7 @@ Enfoque de este proyecto (`src\SystemClean.cs`):
 3. El proceso SYSTEM llama al mismo `RecycleBin.EmptySilent()` para borrar de verdad y escribe el resultado en un temporal
 4. La tarea se desregistra enseguida; sin script, sin tarea residual
 
-El coste es un aviso UAC por limpieza. Cancelar la elevación registra el fallo y espera 30 minutos, sin insistir.
+El coste es la elevación: iniciado con permisos normales, cada limpieza pide una confirmación UAC; si "Iniciar con Windows" ya fue promovido a la tarea programada de privilegios máximos, el proceso que arranca al iniciar sesión ya es administrador y no aparece ningún aviso. Cancelar la elevación registra el fallo y espera 30 minutos, sin insistir.
 
 </details>
 

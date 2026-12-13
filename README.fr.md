@@ -185,7 +185,9 @@ Vous voulez le déconnecter ? `Auto_Update=0` dans `config.ini`, ou bloquez `Bin
 <details>
 <summary>Déplier : comment les antivirus bloquent la suppression de la Corbeille et la solution</summary>
 
-Certains antivirus (testés : défense proactive 360 + pilote de filtre) bloquent la suppression de `$Recycle.Bin` selon le **niveau de confiance du processus** : processus normaux, élevés, même le `SHEmptyRecycleBin` de Windows obtiennent « accès refusé » ; seule l'identité SYSTEM passe.
+Certains antivirus (testés : défense proactive 360 + pilote de filtre) bloquent la suppression de `$Recycle.Bin` selon le **niveau de confiance du processus** : processus normaux, élevés, même le `SHEmptyRecycleBin` de Windows obtiennent « accès refusé ».
+
+**Cette voie n'est pas garantie.** En refaisant le test sur la même machine en décembre 2026, l'identité SYSTEM a elle aussi été refusée (`Denied=3` dans le fichier de résultat, bloqueur enregistré comme 360) : les règles changent selon les versions, certaines laissent passer SYSTEM, d'autres non. Quand elles ne le laissent pas, la seule issue est d'ajouter l'exe à la liste de confiance ou de désactiver la protection de la Corbeille — le programme ne peut pas contourner un pilote de filtre, seulement consigner qui a bloqué.
 
 Approche de ce projet (`src\SystemClean.cs`) :
 
@@ -194,7 +196,7 @@ Approche de ce projet (`src\SystemClean.cs`) :
 3. Le travailleur SYSTEM appelle le même `RecycleBin.EmptySilent()` pour supprimer réellement, et écrit le résultat dans un fichier temporaire
 4. La tâche est désenregistrée aussitôt ; aucun script, aucune tâche résiduelle
 
-Le coût est une confirmation UAC par nettoyage. Annuler l'élévation enregistre l'échec et fait une pause de 30 minutes, sans relancer la demande.
+Le coût est l'élévation : lancé avec des privilèges normaux, chaque nettoyage demande une confirmation UAC ; si « Démarrer avec Windows » a été promu en tâche planifiée à privilèges maximaux, le processus lancé à la connexion est déjà administrateur et aucune invite n'apparaît. Annuler l'élévation enregistre l'échec et fait une pause de 30 minutes, sans relancer la demande.
 
 </details>
 

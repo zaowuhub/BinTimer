@@ -185,7 +185,9 @@ Vuoi tenerlo senza rete? `Auto_Update=0` nel `config.ini`, oppure blocca `BinTim
 <details>
 <summary>Espandi: come gli antivirus bloccano la cancellazione del Cestino e la soluzione</summary>
 
-Alcuni antivirus (testati: difesa proattiva 360 + driver filtro) bloccano la cancellazione di `$Recycle.Bin` in base al **livello di fiducia del processo**: processi normali, elevati e persino il `SHEmptyRecycleBin` di Windows ricevono "accesso negato"; passa solo l'identità SYSTEM.
+Alcuni antivirus (testati: difesa proattiva 360 + driver filtro) bloccano la cancellazione di `$Recycle.Bin` in base al **livello di fiducia del processo**: processi normali, elevati e persino il `SHEmptyRecycleBin` di Windows ricevono "accesso negato".
+
+**Questa via non è garantita.** Ripetendo il test sulla stessa macchina a dicembre 2026, anche l'identità SYSTEM è stata rifiutata (`Denied=3` nel file di risultato, bloccante registrato come 360): le regole cambiano tra versioni, alcune lasciano passare SYSTEM, altre no. Quando non lo fanno, l'unica strada è aggiungere l'exe alla lista di fiducia o disattivare la protezione del Cestino: il programma non può aggirare un driver di filtro, può solo registrare chi ha bloccato.
 
 Approccio di questo progetto (`src\SystemClean.cs`):
 
@@ -194,7 +196,7 @@ Approccio di questo progetto (`src\SystemClean.cs`):
 3. Il processo SYSTEM chiama lo stesso `RecycleBin.EmptySilent()` per cancellare davvero e scrive il risultato in un file temporaneo
 4. L'attività viene deregistrata subito; nessuno script, nessuna attività residua
 
-Il costo è una conferma UAC per pulizia. Annullare l'elevazione registra l'errore e attende 30 minuti, senza ripetere la richiesta.
+Il costo è l'elevazione: avviato con privilegi normali, ogni pulizia richiede una conferma UAC; se "Avvia con Windows" è già stato promosso ad attività pianificata a privilegi massimi, il processo avviato all'accesso è già amministratore e nessun avviso compare. Annullare l'elevazione registra l'errore e attende 30 minuti, senza ripetere la richiesta.
 
 </details>
 

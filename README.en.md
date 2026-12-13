@@ -200,7 +200,9 @@ Want it offline? Set `Auto_Update=0` in `config.ini`, or block `BinTimer.exe` in
 <details>
 <summary>Expand: how security software blocks Recycle Bin deletion, and the workaround</summary>
 
-Some security products (tested: 360 proactive defense + file filter driver) block deletion from `$Recycle.Bin` based on **process trust level**: normal processes, elevated processes, even Windows' own `SHEmptyRecycleBin` get "Access denied"; only the SYSTEM identity passes.
+Some security products (tested: 360 proactive defense + file filter driver) block deletion from `$Recycle.Bin` based on **process trust level**: normal processes, elevated processes, even Windows' own `SHEmptyRecycleBin` get "Access denied".
+
+**This channel is not a guarantee.** Re-tested on the same machine in December 2026, the SYSTEM identity was refused as well (`Denied=3` in the result file, blocker recorded as 360), which means the rule set changes between versions: some builds let SYSTEM through, others do not. When it does not, whitelisting `BinTimer.exe` or turning off recycle-bin protection is the only way out — the program cannot work around a filter driver, it can only report who blocked it.
 
 This project's approach (`src\SystemClean.cs`):
 
@@ -209,7 +211,7 @@ This project's approach (`src\SystemClean.cs`):
 3. The SYSTEM worker calls the same `RecycleBin.EmptySilent()` to actually delete, and writes the result to a temp file
 4. The scheduled task is unregistered immediately afterward; no script, no leftover task
 
-The cost is one UAC confirmation per clean. Cancelling the elevation logs a failure and backs off for 30 minutes, instead of nagging repeatedly.
+The cost is elevation: started from normal privileges, each clean needs one UAC confirmation; if "Start with Windows" has been upgraded to the highest-privilege scheduled task, the process launched at logon is already elevated and no UAC prompt appears. Cancelling the elevation logs a failure and backs off for 30 minutes, instead of nagging repeatedly.
 
 </details>
 
