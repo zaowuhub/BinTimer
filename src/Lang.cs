@@ -826,8 +826,8 @@ namespace BinTimer
             };
             m["hisClear"] = new string[]
             {
-                "清空记录", "Clear all", "履歴を消去", "기록 비우기", "Limpar histórico",
-                "Borrar historial", "Effacer tout", "Cancella cronologia", "Очистить историю"
+                "清空记录", "Clear all", "履歴を消去", "기록 비우기", "Limpar",
+                "Borrar", "Effacer", "Cancella", "Очистить"
             };
             m["hisEmpty"] = new string[]
             {

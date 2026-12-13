@@ -25,6 +25,8 @@ namespace BinTimer
             _summary.ForeColor = Ui.TextDim;
             _summary.BackColor = Color.Transparent;
             _summary.AutoSize = false;
+            // 摘要行在法语下已经占到 ~285px，再长就会被硬切；加省略号比切一半干净
+            _summary.AutoEllipsis = true;
             _summary.TextAlign = ContentAlignment.MiddleLeft;
             _summary.SetBounds(Ui.Px(16), Ui.Px(24), Ui.Px(290), Ui.Px(32));
             Content.Controls.Add(_summary);
