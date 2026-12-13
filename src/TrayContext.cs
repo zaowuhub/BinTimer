@@ -579,13 +579,20 @@ namespace BinTimer
                 {
                     if (sysMode)
                     {
-                        // 高级选项：提权 + 一次性 SYSTEM 计划任务，绕开安全软件对普通进程的拦截
+                        // 高级选项：提权 + 一次性 SYSTEM 计划任务。注意这并不等于"绕过安全软件"：
+                        // 实测 360 在 SYSTEM 身份下照样拒绝删回收站（结果里 Denied>0、Blocker=360），
+                        // 这条路只对"卡在 ACL/UAC 上"的机器有用，遇到驱动级拦截仍得去加白名单。
                         string msg;
                         int ms;
                         long keepProt;
-                        bool ok = SystemClean.Launch(_cfg.EffectiveKeepHours, out msg, out ms, out keepProt);
+                        bool blocked;
+                        string blocker;
+                        bool ok = SystemClean.Launch(_cfg.EffectiveKeepHours, out msg, out ms, out keepProt,
+                                                     out blocked, out blocker);
                         res = CleanResult.ForSystem(ok, msg, ms);
                         res.Protected = keepProt;
+                        res.Blocked = blocked;
+                        res.Blocker = blocker;
                     }
                     else
                     {
@@ -626,7 +633,10 @@ namespace BinTimer
             if (freed < 0) freed = 0;
 
             bool sysMode = res != null && res.SystemMode;
-            long keptByRule = res != null ? res.Protected : 0;
+            // SYSTEM 通道失败时不能把 Protected 当成“保护期内保留”：那是 worker 顺带报回来的数字，
+            // 一旦当成 kept 就会走进下面的“保护期”分支，把“被 360 拦了”错记成“按规则保留”。
+            bool sysFailed = sysMode && res != null && !res.SystemOk;
+            long keptByRule = (res != null && !sysFailed) ? res.Protected : 0;
 
             if (removed > 0 || (countAfter == 0 && countBefore > 0))
             {
@@ -658,23 +668,11 @@ namespace BinTimer
                         Lang.F("balloonKeepBody", keptByRule), ToolTipIcon.Info);
                 }
             }
-            else if (sysMode)
-            {
-                // SYSTEM 通道没成功：通常是取消了 UAC 或提权被拒，不暂停自动清理，只退避
-                string msg = string.IsNullOrEmpty(res.FirstError) ? Lang.T("unknown") : res.FirstError;
-                _noProgressCount++;
-                _backoffUntil = DateTime.Now.AddMinutes(30);
-                History.Add(0, 0, !auto, History.CodeSysFail, null, 0, true, countAfter);
-
-                if (_cfg.Notify && (DateTime.Now - _blockedNotifiedAt).TotalHours >= 1)
-                {
-                    _blockedNotifiedAt = DateTime.Now;
-                    _tray.ShowBalloonTip(7000, Lang.T("balloonSysFailTitle"), msg, ToolTipIcon.Warning);
-                }
-            }
             else if (res != null && res.Blocked)
             {
-                // 被安全软件整体拦截：记录一次，退避 30 分钟，并只提醒一次
+                // 被安全软件拦截：记录一次，退避 30 分钟，并只提醒一次。
+                // 这个分支必须排在 sysMode 前面——SYSTEM 通道同样会被 360 拦，
+                // 排在后面就只剩一句“系统通道失败”，看不出是谁拦的。
                 string whoRaw = res.Blocker ?? "";
                 string who = whoRaw.Length == 0 ? Lang.T("security") : whoRaw;
                 _blockedBy = who;
@@ -690,6 +688,20 @@ namespace BinTimer
                         Lang.F("balloonBlockBody", who), ToolTipIcon.Warning);
                 }
                 _tray.Icon = _iconAlert;
+            }
+            else if (sysMode)
+            {
+                // SYSTEM 通道没成功：多半是取消了 UAC 或提权被拒，不暂停自动清理，只退避
+                string msg = string.IsNullOrEmpty(res.FirstError) ? Lang.T("unknown") : res.FirstError;
+                _noProgressCount++;
+                _backoffUntil = DateTime.Now.AddMinutes(30);
+                History.Add(0, 0, !auto, History.CodeSysFail, null, 0, true, countAfter);
+
+                if (_cfg.Notify && (DateTime.Now - _blockedNotifiedAt).TotalHours >= 1)
+                {
+                    _blockedNotifiedAt = DateTime.Now;
+                    _tray.ShowBalloonTip(7000, Lang.T("balloonSysFailTitle"), msg, ToolTipIcon.Warning);
+                }
             }
             else
             {

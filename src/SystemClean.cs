@@ -83,7 +83,10 @@ namespace BinTimer
             try
             {
                 CleanResult r = RecycleBin.EmptySilent(keepHours, WorkerPlanPath);
-                bool ok = r.Deleted > 0 || (r.Protected > 0) || (r.Denied == 0 && !r.Blocked);
+                // Protected>0 只说明“有东西被保护”，不能当成成功：360 拦掉 3 条、保护 116 条时，
+                // 原来的 OR 就凑出一个假 OK，主进程当成清理正常，用户完全看不出被拦。
+                // 判据只有两条：没被判拦截，且不是“一条没删成还全是拒绝访问”。
+                bool ok = !r.Blocked && !(r.Deleted == 0 && r.Denied > 0);
                 text = (ok ? "OK" : "FAIL") + "|" + r.Deleted + "|" + r.Denied + "|" + r.Busy + "|" +
                        r.ElapsedMs + "|" + (r.Blocker ?? "") + "|" + (r.FirstError ?? "") + "|" + r.Protected;
             }
@@ -148,11 +151,14 @@ namespace BinTimer
         }
 
         /// <summary>由普通进程调用：用管理员权限拉起 --sysclean 子进程并等它结束。</summary>
-        public static bool Launch(double keepHours, out string message, out int elapsedMs, out long keepProtected)
+        public static bool Launch(double keepHours, out string message, out int elapsedMs, out long keepProtected,
+                                  out bool blocked, out string blocker)
         {
             message = null;
             elapsedMs = 0;
             keepProtected = 0;
+            blocked = false;
+            blocker = null;
             Stopwatch sw = Stopwatch.StartNew();
 
             try
@@ -185,11 +191,30 @@ namespace BinTimer
                     if (p.ExitCode == 0)
                     {
                         keepProtected = ReadProtected();
+                        // worker 说成功也不能直接信：结果里若带着拦截者名字，以拦截为准。
+                        // 360 会往结果里写 Blocker，而旧 worker 的 ok 判据能把它盖过去。
+                        blocker = ReadResultField(5);
+                        if (!string.IsNullOrEmpty(blocker))
+                        {
+                            blocked = true;
+                            message = Lang.F("cleanBlockedBy", blocker);
+                            CopyPlan();
+                            return false;
+                        }
                         CopyPlan();
                         return true;
                     }
 
-                    message = ReadLog();
+                    blocker = ReadResultField(5);
+                    if (!string.IsNullOrEmpty(blocker))
+                    {
+                        blocked = true;
+                        message = Lang.F("cleanBlockedBy", blocker);
+                    }
+                    else
+                    {
+                        message = ReadLog();
+                    }
                     if (string.IsNullOrEmpty(message)) message = Lang.T("cleanFailed");
                     return false;
                 }
@@ -282,29 +307,31 @@ namespace BinTimer
                 }
 
                 string[] parts = result.Split('|');
-                if (parts.Length > 0 && string.Equals(parts[0], "OK", StringComparison.Ordinal))
-                {
-                    protectedCount = parts.Length > 7 ? ToLong(parts[7]) : 0;
-                    return true;
-                }
-
+                bool claimedOk = parts.Length > 0 && string.Equals(parts[0], "OK", StringComparison.Ordinal);
                 long deleted = parts.Length > 1 ? ToLong(parts[1]) : 0;
                 long denied = parts.Length > 2 ? ToLong(parts[2]) : 0;
+                protectedCount = parts.Length > 7 ? ToLong(parts[7]) : 0;
                 string blocker = parts.Length > 5 ? parts[5] : "";
                 string first = parts.Length > 6 ? parts[6] : "";
+
+                // worker 写的 OK 也要复核一遍：老版本 worker 把“有 Protected 条目”算成功，
+                // 于是“全被保护 + 被安全软件拦掉几条”会凑出一个 OK，主进程不能直接采信。
+                if (claimedOk && string.IsNullOrEmpty(blocker) && !(deleted == 0 && denied > 0))
+                {
+                    return true;
+                }
 
                 if (!string.IsNullOrEmpty(blocker))
                 {
                     message = Lang.F("cleanBlockedBy", blocker);
+                    return false;
                 }
-                else if (deleted == 0 && denied > 0)
+                if (deleted == 0 && denied > 0)
                 {
                     message = Lang.F("cleanDenied", denied);
+                    return false;
                 }
-                else
-                {
-                    message = Lang.T("cleanNothing");
-                }
+                message = Lang.T("cleanNothing");
                 if (!string.IsNullOrEmpty(first) && message.Length < 100) message += Lang.T("sep") + first;
                 return false;
             }
@@ -398,6 +425,22 @@ namespace BinTimer
             }
             catch
             {
+            }
+        }
+
+        private static string ReadResultField(int index)
+        {
+            try
+            {
+                if (!File.Exists(ResultPath)) return null;
+                string s = File.ReadAllText(ResultPath, Encoding.UTF8).Trim();
+                if (string.Equals(s, "RUNNING", StringComparison.Ordinal)) return null;
+                string[] parts = s.Split('|');
+                return parts.Length > index ? parts[index] : null;
+            }
+            catch
+            {
+                return null;
             }
         }
 

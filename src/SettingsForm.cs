@@ -465,9 +465,13 @@ namespace BinTimer
                         string msg;
                         int ms;
                         long keepProt;
-                        bool ok = SystemClean.Launch(keep, out msg, out ms, out keepProt);
+                        bool blocked;
+                        string blocker;
+                        bool ok = SystemClean.Launch(keep, out msg, out ms, out keepProt, out blocked, out blocker);
                         res = CleanResult.ForSystem(ok, msg, ms);
                         res.Protected = keepProt;
+                        res.Blocked = blocked;
+                        res.Blocker = blocker;
                     }
                     else
                     {
@@ -510,7 +514,7 @@ namespace BinTimer
             if (removed < 0) removed = 0;
             long freed = _sizeBefore - afterSize;
             if (freed < 0) freed = 0;
-            long kept = res.Protected;
+            long kept = (res.SystemMode && !res.SystemOk) ? 0 : res.Protected;
             string tail = kept > 0 ? Lang.F("footKeptTail", kept) : "";
 
             if (removed > 0 || afterCount == 0)
@@ -525,16 +529,18 @@ namespace BinTimer
             {
                 ShowToast(Lang.F("footKept", kept) + tail, false);
             }
+            else if (res.Blocked)
+            {
+                // 拦截判定优先于“系统通道失败”：SYSTEM 身份同样会被 360 拦，
+                // 排在后面就只剩一句“系统通道失败”，看不出是谁拦的。
+                string who = string.IsNullOrEmpty(res.Blocker) ? Lang.T("security") : res.Blocker;
+                History.Add(0, 0, true, History.CodeBlocked, res.Blocker ?? "", 0, res.SystemMode, afterCount);
+                ShowToast(Lang.F("footBlocked", who), true);
+            }
             else if (res.SystemMode)
             {
                 History.Add(0, 0, true, History.CodeSysFail, null, 0, true, afterCount);
                 ShowToast(Lang.F("footSysFail", res.FirstError ?? Lang.T("unknown")), true);
-            }
-            else if (res.Blocked)
-            {
-                string who = string.IsNullOrEmpty(res.Blocker) ? Lang.T("security") : res.Blocker;
-                History.Add(0, 0, true, History.CodeBlocked, res.Blocker ?? "", 0, res.SystemMode, afterCount);
-                ShowToast(Lang.F("footBlocked", who), true);
             }
             else
             {
