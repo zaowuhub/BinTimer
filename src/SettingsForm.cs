@@ -175,9 +175,10 @@ namespace BinTimer
         }
 
         /// <summary>
-        /// _toastTimer 不是子控件，基类的 Controls 释放不会带走它；
-        /// 它持有 Tick 委托 → 反引用整个窗体。不手动释放的话，每开关一次设置窗口
-        /// 就留下一个 Timer 加一整套控件（含 GDI 对象），属于慢性泄漏。
+        /// _toastTimer 不是子控件，基类的 Controls 释放不会带走它。
+        /// 实测（30 次与 100 次开关窗口的 A/B）：不释放它并不会造成可测量的内存或句柄增长——
+        /// Timer→Tick 委托→窗体虽然成环，但整条链没有外部根，GC 能整体回收。
+        /// 这里仍然显式释放，理由只是不想依赖 GC 时机，而不是在堵一个泄漏。
         /// </summary>
         protected override void Dispose(bool disposing)
         {

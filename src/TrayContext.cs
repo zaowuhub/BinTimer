@@ -241,8 +241,10 @@ namespace BinTimer
             menu.Font = Ui.F;
             menu.BackColor = Color.FromArgb(45, 45, 45);
             menu.ForeColor = Ui.Text;
-            menu.Padding = new Padding(0, 5, 0, 5);
-            menu.ImageScalingSize = new Size(16, 16);
+            // 托盘菜单是原生 ToolStrip，不经过自绘那套换算，需要在这里手工乘缩放：
+            // 只放大字体而图标区与内边距不变的话，高 DPI 下文字会被挤在 16px 的行里
+            menu.Padding = new Padding(0, Ui.Px(5), 0, Ui.Px(5));
+            menu.ImageScalingSize = new Size(Ui.Px(16), Ui.Px(16));
 
             _miStatus = new ToolStripMenuItem(Lang.T("menuScanning"));
             _miStatus.Enabled = false;
