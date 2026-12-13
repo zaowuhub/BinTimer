@@ -253,6 +253,10 @@ namespace BinTimer
             {
                 // 不弹窗打扰，但要留痕：真出问题时能一眼看出配置没写进去
                 Log.Warn("config save failed: " + ex.Message);
+                // 顺手把半成品临时文件清掉，别在用户目录里留一个 config.ini.tmp
+                // 这一步失败也不该再抛：本来就在错误路径上，删不掉就留给下次覆盖
+                try { File.Delete(ConfigPath + ".tmp"); }
+                catch { }
                 return false;
             }
         }

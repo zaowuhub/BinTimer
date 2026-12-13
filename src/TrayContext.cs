@@ -134,8 +134,10 @@ namespace BinTimer
             {
                 if (AutoStart.Repair()) Log.Info("autostart path repaired: " + AutoStart.ExePath);
             }
-            catch
+            catch (Exception ex)
             {
+                // 自启项写不进去（策略限制、注册表权限）时用户只看到"自启没生效"，日志里要留依据
+                Log.Warn("autostart repair failed: " + ex.Message);
             }
 
             _iconNormal = AppRes.Normal;
@@ -224,8 +226,10 @@ namespace BinTimer
                 UpdateMenuState();
                 ApplyStatus(_lastSize, _lastCount);
             }
-            catch
+            catch (Exception ex)
             {
+                // 切语言时重建菜单失败会让界面停在旧语言，用户只会觉得"没切过去"，留一条日志
+                Log.Warn("menu rebuild on language change failed: " + ex.Message);
             }
         }
 
@@ -268,7 +272,7 @@ namespace BinTimer
             miOpenBin.Click += delegate
             {
                 try { Process.Start("explorer.exe", "shell:RecycleBinFolder"); }
-                catch { }
+                catch (Exception ex) { Log.Warn("open recycle bin folder failed: " + ex.Message); }
             };
 
             _miAuto = new ToolStripMenuItem(Lang.T("menuAutoOn"));
@@ -298,7 +302,7 @@ namespace BinTimer
             miConfig.Click += delegate
             {
                 try { Process.Start("explorer.exe", "\"" + Config.ConfigDir + "\""); }
-                catch { }
+                catch (Exception ex) { Log.Warn("open config folder failed: " + ex.Message); }
             };
 
             ToolStripMenuItem miDiag = new ToolStripMenuItem(Lang.T("menuDiag"));
@@ -309,7 +313,7 @@ namespace BinTimer
                 if (zip != null)
                 {
                     try { Process.Start("explorer.exe", "/select,\"" + zip + "\""); }
-                    catch { }
+                    catch (Exception ex) { Log.Warn("reveal diagnostic bundle failed: " + ex.Message); }
                     MessageBox.Show(Lang.F("msgDiagSaved", zip), "BinTimer",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
@@ -441,8 +445,11 @@ namespace BinTimer
                         }
                     }, null);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    // Post 失败说明 UI 消息泵已经没了（正在退出）：只复位标志，但要留痕，
+                    // 否则"点了按钮没反应"永远查不出是这一步掉的
+                    Log.Warn("query result post failed: " + ex.Message);
                     _querying = false;
                 }
             });
@@ -528,8 +535,11 @@ namespace BinTimer
                         StartClean(false, History.CodeManual, null, size, count);
                     }, null);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    // Post 失败说明 UI 消息泵已经没了（正在退出）：只复位标志，但要留痕，
+                    // 否则"点了按钮没反应"永远查不出是这一步掉的
+                    Log.Warn("query result post failed: " + ex.Message);
                     _querying = false;
                 }
             });
@@ -719,8 +729,10 @@ namespace BinTimer
                 }
                 System.Diagnostics.Process.Start("notepad.exe", "\"" + path + "\"");
             }
-            catch
+            catch (Exception ex)
             {
+                // 记事本拉不起来时，用户看到的是"点了没反应"，日志里至少能查到原因
+                Log.Warn("open text file failed (" + path + "): " + ex.Message);
             }
         }
 

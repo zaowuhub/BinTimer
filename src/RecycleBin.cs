@@ -102,7 +102,13 @@ namespace BinTimer
                 {
                     string[] sidDirs;
                     try { sidDirs = Directory.GetDirectories(binRoot); }
-                    catch { continue; }
+                    catch (Exception ex)
+                    {
+                        // 读不到某个盘的回收站根目录：跳过它，但记下来，
+                        // 否则"统计少了一个盘"这件事在日志里完全没有痕迹
+                        Log.Warn("list recycle bin root failed (" + binRoot + "): " + ex.Message);
+                        continue;
+                    }
 
                     foreach (string sidDir in sidDirs)
                     {
@@ -145,7 +151,11 @@ namespace BinTimer
             {
                 string[] sidDirs;
                 try { sidDirs = Directory.GetDirectories(binRoot); }
-                catch { continue; }
+                catch (Exception ex)
+                {
+                    Log.Warn("list recycle bin root failed (" + binRoot + "): " + ex.Message);
+                    continue;
+                }
 
                 foreach (string sidDir in sidDirs)
                 {
@@ -288,7 +298,7 @@ namespace BinTimer
 
             string[] files = null;
             try { files = Directory.GetFiles(sidDir); }
-            catch { }
+            catch (Exception ex) { Log.Warn("list recycle bin entry dir failed (" + sidDir + "): " + ex.Message); }
 
             if (files != null)
             {
@@ -422,7 +432,11 @@ namespace BinTimer
             {
                 string[] sidDirs;
                 try { sidDirs = Directory.GetDirectories(binRoot); }
-                catch { continue; }
+                catch (Exception ex)
+                {
+                    Log.Warn("list recycle bin root failed (" + binRoot + "): " + ex.Message);
+                    continue;
+                }
 
                 foreach (string sidDir in sidDirs)
                 {
@@ -491,7 +505,7 @@ namespace BinTimer
 
             string[] files = null;
             try { files = Directory.GetFiles(dir); }
-            catch { }
+            catch (Exception ex) { Log.Warn("list recycle bin dir failed (" + dir + "): " + ex.Message); }
 
             if (files != null)
             {

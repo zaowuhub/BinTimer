@@ -77,7 +77,7 @@ namespace BinTimer
             // 先写一个「已开工」占位：主进程靠它区分「worker 还在删」和「根本没起来」，
             // 否则大回收站清理到一半，主进程会把还在跑当成失败。
             try { File.WriteAllText(ResultPath, "RUNNING", new UTF8Encoding(false)); }
-            catch { }
+            catch (Exception ex) { Log.Warn("write RUNNING placeholder failed: " + ex.Message); }
 
             string text;
             try
@@ -96,8 +96,10 @@ namespace BinTimer
             {
                 File.WriteAllText(ResultPath, text, new UTF8Encoding(false));
             }
-            catch
+            catch (Exception ex)
             {
+                // 结果文件写不进去，主进程会读到上一次的旧结果（或读到 RUNNING 一直等到超时）
+                Log.Warn("write sysclean result failed: " + ex.Message);
             }
 
             // 自己把这次的一次性任务删掉：主进程即便被强杀/断电，也不会留下 SYSTEM 任务。
