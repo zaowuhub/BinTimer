@@ -43,24 +43,21 @@ BinTimer does one thing only: **watch the Recycle Bin, clean when a rule is met,
 
 ## Screenshots
 
-<table>
-<tr>
-<td width="50%"><img src="assets/screenshot-settings-en.png" alt="Settings (English)" /></td>
-<td width="50%"><img src="assets/screenshot-settings.png" alt="Settings (Chinese)" /></td>
-</tr>
-<tr>
-<td align="center"><sub>Settings panel · English UI</sub></td>
-<td align="center"><sub>Settings panel · Chinese UI</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="assets/screenshot-history-en.png" alt="History (English)" /></td>
-<td width="50%"><img src="assets/screenshot-history.png" alt="History (Chinese)" /></td>
-</tr>
-<tr>
-<td align="center"><sub>Clean history · English UI</sub></td>
-<td align="center"><sub>Clean history · Chinese UI</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="assets/screenshot-settings-en.png" width="288" alt="Settings (English)" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshot-settings.png" width="288" alt="Settings (Chinese)" />
+</p>
+
+<p align="center"><sub>Settings panel · English UI</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<sub>Settings panel · Chinese UI</sub></p>
+
+<p align="center">
+  <img src="assets/screenshot-history-en.png" width="288" alt="History (English)" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshot-history.png" width="288" alt="History (Chinese)" />
+</p>
+
+<p align="center"><sub>Clean history · English UI</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<sub>Clean history · Chinese UI</sub></p>
 
 ## What it does
 
@@ -71,7 +68,7 @@ BinTimer does one thing only: **watch the Recycle Bin, clean when a rule is met,
 | Undo protection | Items deleted within the last N hours are skipped; real deletion time is read from `$I` metadata before each clean |
 | Traceable | Clean history plus a last-clean list (name, size, original path); `--dry-run` lists without deleting |
 | Clear failure reports | Distinguishes permission denied / in use / blocked by security software (360, Huorong, Tencent PC Manager, Defender) with guidance |
-| Optional elevated clean | When a security tool blocks normal-process deletion, an elevated one-shot scheduled task performs the removal |
+| Optional elevated clean | When a security tool blocks normal-process deletion, an elevated one-shot scheduled task performs the removal (not guaranteed to bypass driver-level blocking) |
 | Truly portable | No writes to the program folder, no service; config and logs live in `%APPDATA%\BinTimer` |
 | Built-in update check | Right-click the tray icon to upgrade: multi-mirror download, SHA256 verification, self-replace and restart |
 | Single-click tray open | One click on the tray icon opens the panel; a minimize button tucks it away without losing input |
@@ -81,7 +78,7 @@ BinTimer does one thing only: **watch the Recycle Bin, clean when a rule is met,
 
 ## Quick start
 
-1. Download `BinTimer_v1.6.1.0.zip` from [Releases](../../releases/latest), unzip anywhere ([direct link](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
+1. Download `BinTimer_v1.6.1.0.zip` from [Releases](../../releases/latest), unzip anywhere ([direct link](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip)) (or grab the [single exe](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer.exe))
 2. Double-click `BinTimer.exe`; the cyan trash icon appears in the tray
 3. **Single-click** the tray icon (or right-click → **Settings**) to open the panel, adjust the rules, then **Save**
 

@@ -43,16 +43,13 @@ BinTimer fa una sola cosa: **sorveglia il Cestino, pulisce quando una regola è 
 
 ## Screenshot
 
-<table>
-<tr>
-<td width="50%"><img src="assets/screenshot-settings-en.png" alt="Impostazioni (inglese)" /></td>
-<td width="50%"><img src="assets/screenshot-history-en.png" alt="Cronologia (inglese)" /></td>
-</tr>
-<tr>
-<td align="center"><sub>Pannello impostazioni · 288px</sub></td>
-<td align="center"><sub>Cronologia · data / spazio liberato / elementi / motivo</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="assets/screenshot-settings-en.png" width="288" alt="Impostazioni (inglese)" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshot-history-en.png" width="288" alt="Cronologia (inglese)" />
+</p>
+
+<p align="center"><sub>Pannello impostazioni · 288px</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<sub>Cronologia · data / spazio liberato / elementi / motivo</sub></p>
 
 ## Cosa fa
 
@@ -63,7 +60,7 @@ BinTimer fa una sola cosa: **sorveglia il Cestino, pulisce quando una regola è 
 | Protezione anti-cancellazione | Gli elementi eliminati nelle ultime N ore vengono saltati; l'orario reale è letto dai metadati `$I` |
 | Tracciabile | Cronologia + ultima lista (nome, dimensione, percorso originale); `--dry-run` elenca senza cancellare |
 | Errori chiari | Distingue permesso negato / file in uso / blocco antivirus (360, Huorong, Tencent, Defender) |
-| Pulizia elevata opzionale | Se un antivirus blocca il processo normale, un'attività SYSTEM elevata e singola esegue la cancellazione |
+| Pulizia elevata opzionale | Se un antivirus blocca il processo normale, un'attività SYSTEM elevata e singola esegue la cancellazione (non garantisce di aggirare il blocco a livello driver) |
 | Portatile | Nessuna scrittura nella cartella del programma, nessun servizio; config e log in `%APPDATA%\BinTimer` |
 | Aggiornamento in linea | Clic destro sull'icona → controlla aggiornamenti: specchi multipli, SHA256, auto-sostituzione e riavvio |
 | Apertura con un clic | Un clic sull'icona apre il pannello; pulsante di riduzione, la digitazione viene conservata |
@@ -72,7 +69,7 @@ BinTimer fa una sola cosa: **sorveglia il Cestino, pulisce quando una regola è 
 
 ## In tre passaggi
 
-1. Scarica `BinTimer_v1.6.1.0.zip` da [Releases](../../releases/latest) ed estrai dove vuoi ([link diretto](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
+1. Scarica `BinTimer_v1.6.1.0.zip` da [Releases](../../releases/latest) ed estrai dove vuoi ([link diretto](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip)) (oppure l'[exe singolo](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer.exe))
 2. Doppio clic su `BinTimer.exe`; l'icona verde-blu del Cestino appare nella barra delle applicazioni
 3. **Clic** sull'icona (o clic destro → **Impostazioni**), regola le regole e **Salva**
 

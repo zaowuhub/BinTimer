@@ -43,16 +43,13 @@ O BinTimer faz uma coisa só: **vigia a Lixeira, limpa quando uma regra é ating
 
 ## Capturas
 
-<table>
-<tr>
-<td width="50%"><img src="assets/screenshot-settings-en.png" alt="Configurações (inglês)" /></td>
-<td width="50%"><img src="assets/screenshot-history-en.png" alt="Histórico (inglês)" /></td>
-</tr>
-<tr>
-<td align="center"><sub>Painel de configurações · 288px</sub></td>
-<td align="center"><sub>Histórico · data / espaço liberado / itens / motivo</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="assets/screenshot-settings-en.png" width="288" alt="Configurações (inglês)" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshot-history-en.png" width="288" alt="Histórico (inglês)" />
+</p>
+
+<p align="center"><sub>Painel de configurações · 288px</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<sub>Histórico · data / espaço liberado / itens / motivo</sub></p>
 
 ## O que faz
 
@@ -63,7 +60,7 @@ O BinTimer faz uma coisa só: **vigia a Lixeira, limpa quando uma regra é ating
 | Proteção anti-exclusão | Itens excluídos nas últimas N horas são pulados; o tempo real é lido dos metadados `$I` |
 | Rastreável | Histórico + última lista (nome, tamanho, caminho original); `--dry-run` lista sem apagar |
 | Falhas claras | Distingue permissão negada / arquivo em uso / bloqueio por antivírus (360, Huorong, Tencent, Defender) |
-| Limpeza elevada opcional | Quando o antivírus bloqueia o processo comum, uma tarefa SYSTEM única elevada faz a exclusão |
+| Limpeza elevada opcional | Quando o antivírus bloqueia o processo comum, uma tarefa SYSTEM única elevada faz a exclusão (não garante contornar bloqueio em nível de driver) |
 | Portátil | Não escreve na pasta do programa, não instala serviço; config e logs em `%APPDATA%\BinTimer` |
 | Atualização em linha | Clique com o botão direito na bandeja → verificar atualizações: múltiplos espelhos, SHA256, auto-substituição e reinício |
 | Abrir com um clique na bandeja | Um clique abre o painel; botão de minimizar, mantendo os dados digitados |
@@ -72,7 +69,7 @@ O BinTimer faz uma coisa só: **vigia a Lixeira, limpa quando uma regra é ating
 
 ## Início em três passos
 
-1. Baixe `BinTimer_v1.6.1.0.zip` em [Releases](../../releases/latest) e descompacte em qualquer lugar ([link direto](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
+1. Baixe `BinTimer_v1.6.1.0.zip` em [Releases](../../releases/latest) e descompacte em qualquer lugar ([link direto](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip)) (ou baixe o [exe avulso](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer.exe))
 2. Dê duplo clique em `BinTimer.exe`; o ícone verde-azulado da Lixeira aparece na bandeja
 3. **Clique** no ícone da bandeja (ou botão direito → **Configurações**), ajuste as regras e **Salve**
 

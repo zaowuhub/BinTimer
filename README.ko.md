@@ -43,16 +43,13 @@ BinTimer은 한 가지 일만 합니다. **휴지통을 감시하다가 조건�
 
 ## 스크린샷
 
-<table>
-<tr>
-<td width="50%"><img src="assets/screenshot-settings-en.png" alt="설정 화면(영어)" /></td>
-<td width="50%"><img src="assets/screenshot-history-en.png" alt="정리 기록(영어)" /></td>
-</tr>
-<tr>
-<td align="center"><sub>설정 패널 · 288px 폭</sub></td>
-<td align="center"><sub>정리 기록 · 시간 / 해제 공간 / 개수 / 사유</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="assets/screenshot-settings-en.png" width="288" alt="설정 화면(영어)" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshot-history-en.png" width="288" alt="정리 기록(영어)" />
+</p>
+
+<p align="center"><sub>설정 패널 · 288px 폭</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<sub>정리 기록 · 시간 / 해제 공간 / 개수 / 사유</sub></p>
 
 ## 기능
 
@@ -63,7 +60,7 @@ BinTimer은 한 가지 일만 합니다. **휴지통을 감시하다가 조건�
 | 실수 삭제 보호 | 최근 N 시간 내 삭제한 항목을 보호. 정리 전 `$I` 메타데이터의 실제 삭제 시각을 읽어 보호 기간 내 건너뜀 |
 | 추적 가능 | 정리 기록 + 마지막 목록(파일명·크기·원래 경로). `--dry-run`은 목록만 표시 |
 | 실패 사유 명확화 | 권한 거부 / 사용 중 / 보안 소프트웨어 차단을 구분하고 대책 제시(360, 화룡, 텐센트 관리자, Defender 식별) |
-| 관리자 권한 채널 | 일반 프로세스 삭제가 차단되면, 상승 프로세스가 일회성 SYSTEM 작업으로 삭제 |
+| 관리자 권한 채널 | 일반 프로세스 삭제가 차단되면, 상승 프로세스가 일회성 SYSTEM 작업으로 삭제（드라이버 수준 차단을 우회한다고 보장하지 않습니다） |
 | 포터블 | 프로그램 폴더 쓰기·서비스 등록 없음. 설정과 로그는 `%APPDATA%\BinTimer` |
 | 온라인 업데이트 | 트레이 우클릭 → 업데이트 확인. 다중 미러 다운로드 + SHA256 검증 + 자동 교체·재시작 |
 | 트레이 클릭 한 번으로 열기 | 트레이 아이콘 클릭으로 패널 표시. 최소화 버튼 포함, 입력 내용 유지 |
@@ -72,7 +69,7 @@ BinTimer은 한 가지 일만 합니다. **휴지통을 감시하다가 조건�
 
 ## 3단계 시작
 
-1. [Releases](../../releases/latest)에서 `BinTimer_v1.6.1.0.zip`을 다운로드해 임의 폴더에 압축 해제([직링크](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
+1. [Releases](../../releases/latest)에서 `BinTimer_v1.6.1.0.zip`을 다운로드해 임의 폴더에 압축 해제([직링크](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))（또는 [단일 exe](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer.exe) 직접 받기）
 2. `BinTimer.exe`를 더블 클릭. 트레이에 청록색 휴지통 아이콘이 보이면 실행 중입니다
 3. 트레이 아이콘을 **클릭**(또는 우클릭 → **설정…**)해 규칙을 조정 → **저장**
 

@@ -43,16 +43,13 @@ BinTimer fait une seule chose : **il surveille la Corbeille, nettoie dès qu'une
 
 ## Captures
 
-<table>
-<tr>
-<td width="50%"><img src="assets/screenshot-settings-en.png" alt="Réglages (anglais)" /></td>
-<td width="50%"><img src="assets/screenshot-history-en.png" alt="Historique (anglais)" /></td>
-</tr>
-<tr>
-<td align="center"><sub>Panneau de réglages · 288px</sub></td>
-<td align="center"><sub>Historique · date / espace libéré / éléments / motif</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="assets/screenshot-settings-en.png" width="288" alt="Réglages (anglais)" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshot-history-en.png" width="288" alt="Historique (anglais)" />
+</p>
+
+<p align="center"><sub>Panneau de réglages · 288px</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<sub>Historique · date / espace libéré / éléments / motif</sub></p>
 
 ## Ce qu'il fait
 
@@ -63,7 +60,7 @@ BinTimer fait une seule chose : **il surveille la Corbeille, nettoie dès qu'une
 | Protection anti-suppression | Les éléments supprimés dans les N dernières heures sont ignorés ; l'heure réelle est lue depuis les métadonnées `$I` |
 | Traçable | Historique + dernière liste (nom, taille, chemin d'origine) ; `--dry-run` liste sans supprimer |
 | Échecs clairs | Distingue refus de privilèges / fichier occupé / blocage par antivirus (360, Huorong, Tencent, Defender) |
-| Nettoyage élevé optionnel | Si un antivirus bloque le processus normal, une tâche SYSTEM élevée et unique effectue la suppression |
+| Nettoyage élevé optionnel | Si un antivirus bloque le processus normal, une tâche SYSTEM élevée et unique effectue la suppression (ne garantit pas de contourner un blocage au niveau du pilote) |
 | Version portable | Aucune écriture dans le dossier du programme, aucun service ; config et journaux dans `%APPDATA%\BinTimer` |
 | Mise à jour en ligne | Clic droit dans la barre des tâches → vérifier les mises à jour : miroirs multiples, SHA256, auto-remplacement et redémarrage |
 | Ouverture en un clic | Un clic sur l'icône ouvre le panneau ; bouton de réduction, la saisie est conservée |
@@ -72,7 +69,7 @@ BinTimer fait une seule chose : **il surveille la Corbeille, nettoie dès qu'une
 
 ## Démarrage en trois étapes
 
-1. Téléchargez `BinTimer_v1.6.1.0.zip` depuis [Releases](../../releases/latest), décompressez où vous voulez ([lien direct](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
+1. Téléchargez `BinTimer_v1.6.1.0.zip` depuis [Releases](../../releases/latest), décompressez où vous voulez ([lien direct](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip)) (ou l'[exe autonome](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer.exe))
 2. Double-cliquez sur `BinTimer.exe` ; l'icône vert-bleu de la Corbeille apparaît dans la barre des tâches
 3. **Cliquez** sur l'icône (ou clic droit → **Réglages**), ajustez les règles puis **Enregistrer**
 

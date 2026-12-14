@@ -43,16 +43,13 @@ BinTimer は一つだけを行います：**ごみ箱を監視し、条件に達
 
 ## スクリーンショット
 
-<table>
-<tr>
-<td width="50%"><img src="assets/screenshot-settings-en.png" alt="設定画面（英語）" /></td>
-<td width="50%"><img src="assets/screenshot-history-en.png" alt="清掃履歴（英語）" /></td>
-</tr>
-<tr>
-<td align="center"><sub>設定パネル · 288px 幅</sub></td>
-<td align="center"><sub>清掃履歴 · 時刻 / 解放容量 / 件数 / 理由</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="assets/screenshot-settings-en.png" width="288" alt="設定画面（英語）" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshot-history-en.png" width="288" alt="清掃履歴（英語）" />
+</p>
+
+<p align="center"><sub>設定パネル · 288px 幅</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<sub>清掃履歴 · 時刻 / 解放容量 / 件数 / 理由</sub></p>
 
 ## できること
 
@@ -63,7 +60,7 @@ BinTimer は一つだけを行います：**ごみ箱を監視し、条件に達
 | 誤削除保護 | 最近 N 時間以内に削除した項目を保護。清掃前に `$I` メタデータの実削除時刻を読み、保護期内はスキップ |
 | 追跡可能 | 清掃履歴 + 前回リスト（ファイル名・サイズ・元パス）。`--dry-run` は一覧のみ |
 | 失敗の理由を明確化 | 権限拒否 / 使用中 / セキュリティソフトによるブロックを区別し、対策を提示（360、Huorong、Tencent PC Manager、Defender を識別） |
-| 管理者権限チャンネル | 通常プロセスの削除がブロックされた場合、昇格プロセスが一度限りの SYSTEM タスクで削除 |
+| 管理者権限チャンネル | 通常プロセスの削除がブロックされた場合、昇格プロセスが一度限りの SYSTEM タスクで削除（ドライバ層の阻止を貫通する保証はありません） |
 | ポータブル | プログラムフォルダへの書き込み・サービス登録なし。設定とログは `%APPDATA%\BinTimer` |
 | オンライン更新 | トレイ右クリック → 更新確認。マルチミラー DL + SHA256 検証 + 自動置換・再起動 |
 | トレイ単クリックで開く | トレイアイコンをクリックで設定パネルを表示。最小化ボタン付き、入力は保持 |
@@ -72,7 +69,7 @@ BinTimer は一つだけを行います：**ごみ箱を監視し、条件に達
 
 ## 3 ステップで開始
 
-1. [Releases](../../releases/latest) から `BinTimer_v1.6.1.0.zip` をダウンロードし、任意の場所に解凍（[直リンク](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip)）
+1. [Releases](../../releases/latest) から `BinTimer_v1.6.1.0.zip` をダウンロードし、任意の場所に解凍（[直リンク](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip)）（または [単体 exe](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer.exe) を直接）
 2. `BinTimer.exe` をダブルクリック。トレイに青緑のゴミ箱アイコンが出れば実行中です
 3. トレイアイコンを **単クリック**（または右クリック → **設定…**）してルールを調整 → **保存**
 

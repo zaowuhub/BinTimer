@@ -43,24 +43,21 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 
 ## 截图
 
-<table>
-<tr>
-<td width="50%"><img src="assets/screenshot-settings.png" alt="设置界面（中文）" /></td>
-<td width="50%"><img src="assets/screenshot-settings-en.png" alt="Settings (English)" /></td>
-</tr>
-<tr>
-<td align="center"><sub>设置面板 · 中文界面</sub></td>
-<td align="center"><sub>Settings panel · English UI</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="assets/screenshot-history.png" alt="清理记录（中文）" /></td>
-<td width="50%"><img src="assets/screenshot-history-en.png" alt="History (English)" /></td>
-</tr>
-<tr>
-<td align="center"><sub>清理记录 · 中文界面</sub></td>
-<td align="center"><sub>Clean history · English UI</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="assets/screenshot-settings.png" width="288" alt="设置界面（中文）" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshot-settings-en.png" width="288" alt="Settings (English)" />
+</p>
+
+<p align="center"><sub>设置面板 · 中文界面</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<sub>Settings panel · English UI</sub></p>
+
+<p align="center">
+  <img src="assets/screenshot-history.png" width="288" alt="清理记录（中文）" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshot-history-en.png" width="288" alt="History (English)" />
+</p>
+
+<p align="center"><sub>清理记录 · 中文界面</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<sub>Clean history · English UI</sub></p>
 
 ## 它能做什么
 
@@ -71,7 +68,7 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 | 防误删 | 「保护最近 N 小时内删除的文件」，清理前逐条读真实删除时间，落在保护期的整条跳过 |
 | 可追溯 | 清理记录 + 上次清理清单（文件名、大小、原路径），另有 `--dry-run` 只列不删 |
 | 失败会说清楚 | 区分「权限被拒 / 被占用 / 被安全软件拦截」，识别 360、火绒、腾讯管家、Defender 并给出对策 |
-| 可选管理员身份通道 | 被安全软件拦截普通进程删除时，由提权进程注册一次性 SYSTEM 计划任务完成删除 |
+| 可选管理员身份通道 | 被安全软件拦截普通进程删除时，由提权进程注册一次性 SYSTEM 计划任务完成删除（不保证穿透驱动级拦截） |
 | 真正绿色 | 不写程序目录、不装服务，配置与日志放在 `%APPDATA%\BinTimer` |
 | 在线更新 | 右键托盘「检查更新」即可升级：多镜像下载 + SHA256 校验 + 自动替换重启，不用再去下载压缩包 |
 | 托盘单击即开 | 点一下托盘图标就弹出设置面板，再点一下变回前台；面板上有最小化按钮，收起来后输入不丢 |
@@ -81,7 +78,7 @@ BinTimer 只做一件事：**盯住回收站，到线就清，清完记录一笔
 
 ## 三步开始
 
-1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.6.1.0.zip`，解压到任意目录（[直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip)）
+1. 到 [Releases](../../releases/latest) 下载 `BinTimer_v1.6.1.0.zip`，解压到任意目录（[zip 直链](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip)；或 [单文件 exe](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer.exe)）
 2. 双击 `BinTimer.exe`，托盘出现青色垃圾桶图标即已运行
 3. **单击**托盘图标（或右键 → **设置…**）打开设置面板 → 调整规则 → **保存**
 

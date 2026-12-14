@@ -43,16 +43,13 @@ BinTimer hace una sola cosa: **vigila la Papelera, limpia cuando se cumple una r
 
 ## Capturas
 
-<table>
-<tr>
-<td width="50%"><img src="assets/screenshot-settings-en.png" alt="Ajustes (inglés)" /></td>
-<td width="50%"><img src="assets/screenshot-history-en.png" alt="Historial (inglés)" /></td>
-</tr>
-<tr>
-<td align="center"><sub>Panel de ajustes · 288px</sub></td>
-<td align="center"><sub>Historial · fecha / espacio liberado / elementos / motivo</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="assets/screenshot-settings-en.png" width="288" alt="Ajustes (inglés)" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshot-history-en.png" width="288" alt="Historial (inglés)" />
+</p>
+
+<p align="center"><sub>Panel de ajustes · 288px</sub>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<sub>Historial · fecha / espacio liberado / elementos / motivo</sub></p>
 
 ## Qué hace
 
@@ -63,7 +60,7 @@ BinTimer hace una sola cosa: **vigila la Papelera, limpia cuando se cumple una r
 | Protección antieliminación | Se omiten los elementos borrados en las últimas N horas; la hora real se lee de los metadatos `$I` |
 | Rastreable | Historial + última lista (nombre, tamaño, ruta original); `--dry-run` lista sin borrar |
 | Fallos claros | Distingue permiso denegado / archivo en uso / bloqueo por antivirus (360, Huorong, Tencent, Defender) |
-| Limpieza elevada opcional | Si un antivirus bloquea el proceso normal, una tarea SYSTEM elevada única realiza el borrado |
+| Limpieza elevada opcional | Si un antivirus bloquea el proceso normal, una tarea SYSTEM elevada única realiza el borrado (no garantiza evitar el bloqueo a nivel de controlador) |
 | Portátil | No escribe en la carpeta del programa ni instala servicio; config y logs en `%APPDATA%\BinTimer` |
 | Actualización en línea | Clic derecho en la bandeja → buscar actualizaciones: múltiples espejos, SHA256, auto-reemplazo y reinicio |
 | Abrir con un clic | Un clic en el icono de la bandeja abre el panel; botón de minimizar, conservando lo escrito |
@@ -72,7 +69,7 @@ BinTimer hace una sola cosa: **vigila la Papelera, limpia cuando se cumple una r
 
 ## Empieza en tres pasos
 
-1. Descarga `BinTimer_v1.6.1.0.zip` en [Releases](../../releases/latest) y descomprime donde quieras ([enlace directo](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip))
+1. Descarga `BinTimer_v1.6.1.0.zip` en [Releases](../../releases/latest) y descomprime donde quieras ([enlace directo](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer_v1.6.1.0.zip)) (o descargue el [exe único](https://github.com/zaowuhub/BinTimer/releases/download/v1.6.1/BinTimer.exe))
 2. Doble clic en `BinTimer.exe`; el icono verde-azulado de la Papelera aparece en la bandeja
 3. **Clic** en el icono de la bandeja (o clic derecho → **Ajustes**), ajusta las reglas y **Guarda**
 
