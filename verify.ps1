@@ -192,6 +192,27 @@ if ($null -ne $m.notes_i18n) {
     }
 }
 
+# ---- 5.6 release-notes source dir must match the manifest version ----
+# notes_i18n is generated from release-notes/<version>/zh.txt ... ru.txt;
+# a missing dir means the manifest was hand-written and the source notes drifted.
+if ($null -ne $m.notes_i18n) {
+    $notesDir = Join-Path $root ("release-notes\" + $ver)
+    $notesProblems = @()
+    if (-not (Test-Path $notesDir)) {
+        $notesProblems += ("release-notes/" + $ver + " source dir missing")
+    } else {
+        foreach ($need in @("zh", "en")) {
+            $np = Join-Path $notesDir ($need + ".txt")
+            if (-not (Test-Path $np)) { $notesProblems += ("release-notes/" + $ver + "/" + $need + ".txt missing") }
+        }
+    }
+    if ($notesProblems.Count -gt 0) {
+        foreach ($np in $notesProblems) { Bad $np }
+    } else {
+        Ok ("release-notes/" + $ver + " source notes present")
+    }
+}
+
 # ---- 7. README language bar: 9 files, each links the other 8, targets must exist ----
 # One typo in a filename means a dead "didn't switch language" link on GitHub,
 # and eyeballing nine files is exactly how that slips through.

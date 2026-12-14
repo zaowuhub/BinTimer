@@ -49,9 +49,10 @@ dotnet test tests/BinTimer.Tests/BinTimer.Tests.csproj --verbosity minimal
 | --- | --- |
 | `src/` | C# 源码（WinForms 托盘程序） |
 | `tests/BinTimer.Tests/` | xUnit 单元测试 |
-| `docs/` | `README.md` 语言索引 + 中文使用说明与排查手册 |
+| `docs/` | `README.md` 语言索引 + 中文使用说明与排查手册；手册保留中文文件名 `使用说明.md`，打包进 zip 时同名 |
 | `assets/` | README 用截图、图标素材 |
 | `tools/` | 图标生成器等构建辅助 |
+| `release-notes/<版本>/` | 每版九语更新说明源文本，`release.ps1` 读它生成 `version.json` 的 `notes_i18n` |
 | `dist/` | 发版产物（exe、镜像、压缩包），不随源码手工维护 |
 
 ## 多语言
